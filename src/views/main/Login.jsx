@@ -1,6 +1,23 @@
 import { Button, Input} from '@/components/InputForm.jsx';
+import { useState } from 'react';
+import apiCall from '@/js/api-call.js'
 
 export default function Login() {
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const param = {
+        "email": email,
+        "password": password
+    }
+    function login() {
+        apiCall.write(
+            "/user/login",
+            param,
+            (res) => console.log(res),
+            (err) => console.log(err),
+        )
+    }
+
     return (
         <div className="form-wrap">
             <h2 className="mb20">리엑트</h2>
@@ -9,7 +26,7 @@ export default function Login() {
                 <label htmlFor="email">이메일</label>
                 <div className="input-wrap">
                     <span className="icon">✉</span>
-                    <input type="email" id="email" placeholder="name@example.com" autoComplete="email"/>
+                    <input type="text" value={email}  onChange={(e) => setEmail(e.target.value)}/>
                 </div>
             </div>
 
@@ -17,18 +34,13 @@ export default function Login() {
                 <label htmlFor="password">비밀번호</label>
                 <div className="input-wrap">
                     <span className="icon">🔒</span>
-                    <input
-                        type="password"
-                        id="password"
-                        placeholder="비밀번호를 입력하세요"
-                        autoComplete="current-password"
-                    />
+                    <input type="password" value={password}  onChange={(e) => setPassword(e.target.value)}/>
 
                     <button
                         type="button"
                         className="toggle-pw"
                         aria-label="비밀번호 표시"
-                        onClick=""
+                        onClick={ login }
                     >
                     </button>
                 </div>
@@ -41,7 +53,7 @@ export default function Login() {
                 <a href="#" className="link">비밀번호 찾기</a>
             </div>
 
-            <button type="submit" className="btn-primary">로그인</button>
+            <button onClick={ login } className="btn-primary">로그인</button>
 
             <div className="divider">또는</div>
 

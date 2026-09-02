@@ -1,8 +1,10 @@
 import axios from "axios";
 import storeSession from "@/js/store-session.js"
-import { useNavigate } from 'react-router-dom';
 
-const axiosInstance = axios.create();
+const axiosInstance = axios.create({
+    baseURL: import.meta.env.VITE_API_BASE_URL,
+    timeout: 10000,
+});
 const RESULT = {
     SUCCESS: 0,
     FAIL: 1,
@@ -12,7 +14,7 @@ axiosInstance.interceptors.response.use(
     (response) => response,
     (error) => {
         if (error.response && error.response.status === 401) {
-            // 훅을 못 쓰므로 window.location 사용 (아래 대안 참고)
+            alert("세션이 종료되었습니다.")
             window.location.href = "/";
         }
         return Promise.reject(error);
@@ -44,6 +46,7 @@ function checkSession() {
         window.location.href = "/";
         return false;
     }
+    return true;
 }
 
 function doResponse(path, response, onSuccess, onFail, para){
@@ -80,7 +83,9 @@ function doError(error, onFail, para) {
 
 export default {
     get: function (path, para, onSuccess, onFail) {
-        checkSession();
+        if (checkSession() === false) return;
+
+        path = "/api" + path;
         let url = path + "?";
         if (para instanceof Object) {
             for (let property in para) {
@@ -99,8 +104,9 @@ export default {
             .catch((error) => doError(error, onFail, para));
     },
     post: function (path, para, onSuccess, onFail) {
-        checkSession();
+        if (checkSession() === false) return;
 
+        path = "/api" + path;
         const config = {
             ...HEADER_JSON(),
             ...PARAMETER(path, para, onSuccess, onFail)
@@ -112,8 +118,9 @@ export default {
             .catch((error) => doError(error, onFail, para));
     },
     put: function (path, para, onSuccess, onFail) {
-        checkSession();
+        if (checkSession() === false) return;
 
+        path = "/api" + path;
         const config = {
             ...HEADER_JSON(),
             ...PARAMETER(path, para, onSuccess, onFail)
@@ -125,8 +132,9 @@ export default {
             .catch((error) => doError(error, onFail, para));
     },
     delete: function (path, para, onSuccess, onFail) {
-        checkSession();
+        if (checkSession() === false) return;
 
+        path = "/api" + path;
         const config = {
             data: para,
             ...HEADER_JSON(),
@@ -139,8 +147,15 @@ export default {
             .catch((error) => doError(error, onFail, para));
     },
     write: function (path, para, onSuccess, onFail) {
+        path = "/api" + path;
+
+        const config = {
+            withCredentials: true,
+            ...HEADER_JSON(),
+        };
+
         axiosInstance
-            .post(path)
+            .post(path, para, config)
             .then((response) => doResponse(path, response, onSuccess, onFail, para))
             .catch((error) => doError(error, onFail, para));
     },
