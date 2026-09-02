@@ -4,7 +4,7 @@ import { store } from '@/js/store.js';
 import Login from '@/views/main/Login.jsx'
 
 export default function App() {
-    const menuList = store((state) => state.data['menuList']) || [];
+    const menuList = store.getState().get('menuList') || [];
     const defaultMenuList = [
         <Route path="/" element={<Login/>}/>
     ]
