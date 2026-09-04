@@ -1,28 +1,36 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 
-export const store = create((set, get) => ({
-    data: {},
+export const store = create(
+    persist(
+        (set, get) => ({
+            data: {},
 
-    set: (key, value) =>
-        set((state) => ({
-            data: {
-                ...state.data,
-                [key]: value
-            }
-        })),
+            set: (key, value) =>
+                set((state) => ({
+                    data: {
+                        ...state.data,
+                        [key]: value
+                    }
+                })),
 
-    remove: (key) =>
-        set((state) => {
-            const newData = { ...state.data };
-            delete newData[key];
-            return { data: newData };
+            remove: (key) =>
+                set((state) => {
+                    const newData = { ...state.data };
+                    delete newData[key];
+                    return { data: newData };
+                }),
+
+            removeAll: () => {
+                set(() => ({
+                    data: {}
+                }))
+            },
+
+            get: (key) => get().data[key],
         }),
-
-    removeAll: () => {
-        set((state) => ({
-            data: {}
-        }))
-    },
-
-    get: (key) => get().data[key],
-}));
+        {
+            name: 'jas-storage',
+        }
+    )
+);

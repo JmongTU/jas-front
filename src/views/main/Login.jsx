@@ -1,24 +1,34 @@
 import { Button, Input} from '@/components/InputForm.jsx';
 import { useState } from 'react';
 import apiCall from '@/js/api-call.js'
+import storeSession from "@/js/store-session.js";
+import {Link} from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 export default function Login() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const navigate = useNavigate();
     const param = {
         "email": email,
         "password": password
     }
+
     function login() {
         apiCall.write(
             "/user/login",
             param,
-            (res) => console.log(res),
+            (res) => {
+                console.log(res)
+                storeSession.setSession(res);
+                navigate("/home");
+            },
             (err) => console.log(err),
         )
     }
 
     return (
+        <div className="page-login">
         <div className="form-wrap">
             <h2 className="mb20">리엑트</h2>
 
@@ -58,6 +68,7 @@ export default function Login() {
             <div className="divider">또는</div>
 
             <p className="signup">계정이 없으신가요? <a href="#">회원가입</a></p>
+        </div>
         </div>
     );
 }

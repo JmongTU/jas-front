@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { store } from '@/js/store.js';
+import {defaultLayoutMenuList, defaultMenuList} from '@/App.jsx'
 
 export default function GlobalRouter({ children }) {
     const location = useLocation();
@@ -9,6 +10,8 @@ export default function GlobalRouter({ children }) {
     useEffect(() => {
         const userInfo = store.getState().get("userInfo");
         const menuList = store.getState().get("menuList") || [];
+        console.log(userInfo)
+        console.log(menuList)
 
         if (!userInfo && location.pathname !== "/") {
             alert('로그인이 필요한 서비스입니다.');
@@ -16,9 +19,16 @@ export default function GlobalRouter({ children }) {
 
         } else if(userInfo) {
             const menuYn = menuList.some((item) => {
-                return location.pathname == item.menuUrl;
+                return location.pathname === item.menuUrl;
             });
-            if(!menuYn) {
+            const DefaultMenuYn = defaultMenuList.some((route) => {
+                return location.pathname === route.props.path;
+            });
+            const DefaultLayoutMenuYn = defaultLayoutMenuList.some((route) => {
+                return location.pathname === route.props.path;
+            });
+
+            if(!(menuYn || DefaultMenuYn || DefaultLayoutMenuYn)) {
                 alert('접근이 불가한 주소입니다.');
                 navigate('/home', { replace: true, state: { from: location } });
             }

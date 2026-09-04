@@ -53,7 +53,7 @@ function doResponse(path, response, onSuccess, onFail, para){
     let data = response.data;
     if (data.code === RESULT.SUCCESS) {
         if (typeof onSuccess === "function") {
-            onSuccess(data, para);
+            onSuccess(data.data, para);
         }
     } else {
         if (typeof onFail === "function") {
