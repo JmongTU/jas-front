@@ -49,6 +49,13 @@ body {
     color: #fff; font-size: 17px;
 }
 
+.mark .img {
+    width: 18px;
+    height: 18px;
+    display: block;
+    object-fit: contain;
+}
+
 /* ── 공용 인터랙션 ── */
 .input-wrap input:focus,
 .search input:focus {
@@ -126,3 +133,11 @@ body {
 .pt30 { padding-top:30px !important}
 .pt40 { padding-top:40px !important}
 .pb15 { padding-bottom:15px !important}
+
+.ic { display: inline-block; width: 20px; text-align: center; }
+
+.ic-home::before      { content: "🏠"; }
+.ic-dashboard::before { content: "📊"; }
+.ic-project::before   { content: "📁"; }
+.ic-todo::before      { content: "✅"; }
+.ic-calendar::before  { content: "📅"; }

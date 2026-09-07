@@ -1,7 +1,7 @@
 import { Button, Input} from '@/components/InputForm.jsx';
 import { useState } from 'react';
 import apiCall from '@/js/api-call.js'
-import storeSession from "@/js/store-session.js";
+import storeSession from "@/js/store/store-session.js";
 import {Link} from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 
@@ -19,9 +19,8 @@ export default function Login() {
             "/user/login",
             param,
             (res) => {
-                console.log(res)
                 storeSession.setSession(res);
-                navigate("/home");
+                navigate("/main/Home");
             },
             (err) => console.log(err),
         )
@@ -30,7 +29,7 @@ export default function Login() {
     return (
         <div className="page-login">
         <div className="form-wrap">
-            <h2 className="mb20">리엑트</h2>
+            <h2 className="mb20">짜스</h2>
 
             <div className="field">
                 <label htmlFor="email">이메일</label>

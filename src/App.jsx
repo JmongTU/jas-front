@@ -1,25 +1,34 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import GlobalRouter from '@/js/router.js'
-import { store } from '@/js/store.js';
+import storeMenu from '@/js/store/store-menu.js';
 import Login from '@/views/main/Login.jsx'
 import Home from '@/views/main/Home.jsx'
-import SideBar from '@/components/main/SideBar.jsx'
+import Layout from '@/components/main/Layout.jsx'
 import useScript from '@/js/useScript.js'
+import { Suspense, lazy } from 'react';
 
+const pages = import.meta.glob('@/views/**/*.jsx');
+
+function lazyPage(menuUrl) {
+    const path = `/src/views${menuUrl}.jsx`;
+    const loader = pages[path];
+    if (!loader) return null;
+    return lazy(loader);
+}
 
 export const defaultMenuList = [
     <Route key="/" path="/" element={<Login/>}/>,
 ];
 
 export const defaultLayoutMenuList = [
-    <Route key="/home" path="/home" element={<Home/>}/>
+    <Route key="/main/Home" path="/main/Home" element={<Home/>}/>
 ];
 
 
 
 export default function App() {
-    const menuList = store.getState().get('menuList') || [];
-
+    const menuList = storeMenu.getMenuList();
+    console.log(menuList)
     // useScript('/src/js/api-call.js');
 
     return (
@@ -27,13 +36,24 @@ export default function App() {
             <GlobalRouter>
                 <Routes>
                     {defaultMenuList}
-                    <Route element={<SideBar />}>
-                        {defaultLayoutMenuList}
-                        {/*{*/}
-                        {/*    menuList.map((item) => (*/}
-                        {/*        <Route path={item.menuUrl} element={ import(`@/views${item.menuUrl}.jsx`) }/>*/}
-                        {/*    ))*/}
-                        {/*}*/}
+                    <Route element={<Layout />}>
+                        {
+                            menuList.map((item) => {
+                                const Page = lazyPage(item.menuUrl);
+                                if (!Page) return null;
+                                return (
+                                    <Route
+                                        key={item.menuUrl}
+                                        path={item.menuUrl}
+                                        element={
+                                            <Suspense fallback={<div>로딩중…</div>}>
+                                                <Page />
+                                            </Suspense>
+                                        }
+                                    />
+                                );
+                            })
+                        }
                     </Route>
                 </Routes>
             </GlobalRouter>

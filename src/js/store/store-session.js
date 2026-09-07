@@ -1,4 +1,4 @@
-import { store } from '@/js/store.js'
+import { store } from '@/js/store/store.js'
 
 export default {
     getUserId: function () {
@@ -17,4 +17,8 @@ export default {
         store.getState().set("menuList", object?.menuList);
         store.getState().set("userInfo", object?.userInfo);
     },
+
+    getUseInfo: function() {
+        return store.getState().get('userInfo') || {};
+    }
 }

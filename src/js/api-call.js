@@ -1,5 +1,5 @@
 import axios from "axios";
-import storeSession from "@/js/store-session.js"
+import storeSession from "@/js/store/store-session.js"
 
 const axiosInstance = axios.create({
     baseURL: import.meta.env.VITE_API_BASE_URL,

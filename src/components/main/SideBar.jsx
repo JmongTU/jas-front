@@ -1,7 +1,38 @@
-import { Outlet } from "react-router-dom";
-
+import storeMenu from '@/js/store/store-menu.js'
+import storeSession from '@/js/store/store-session.js'
+import { NavLink } from "react-router-dom";
 export default function SideBar() {
+    const menuList = storeMenu.getMenuList();
+    const userInfo = storeSession.getUseInfo();
+
     return (
-        <Outlet />
+        <aside className="sidebar">
+            <div className="logo">
+                <span className="mark"><img src="/public/favicon.svg" alt="" className="img"/></span>
+                <span>짜스</span>
+            </div>
+
+            <div className="nav-label">메뉴</div>
+            {
+                menuList.map((item) => (
+                    <NavLink
+                        key={item.menuUrl}
+                        to={item.menuUrl}
+                        className={({ isActive }) => "nav-item" + (isActive ? " active" : "")}
+                    >
+                        <span className={`ic ic-${item.icon}`}></span> {item.menuNm}
+                    </NavLink>
+                ))
+            }
+            <div className="sidebar-foot">
+                <div className="user">
+                    <div className="avatar">{userInfo.userNm.substring(0,1)}</div>
+                    <div>
+                        <div className="name">{userInfo.userNm}</div>
+                        <div className="mail">user@example.com</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
     );
 }
