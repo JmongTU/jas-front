@@ -240,3 +240,166 @@
     .sidebar { display: none; }
     .search { width: 160px; }
 }
+
+/* ═══════════════ 게시판 ═══════════════ */
+/* =========================================================
+   board.css — 게시판 화면 전용
+   base.css 를 먼저 불러온 뒤 적용
+   ========================================================= */
+
+/* ───────── 제목 영역 ───────── */
+.board-title { margin-bottom: 16px; }
+.board-title h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.4px; }
+.board-title p  { margin-top: 6px; font-size: 14px; color: var(--ink-3); }
+
+/* ───────── 검색조건 영역 ───────── */
+.board-search {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+}
+.search-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.search-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-2);
+}
+.search-select,
+.search-input {
+    height: 40px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg);
+    font-size: 14px;
+    color: var(--ink);
+    padding: 0 12px;
+}
+.search-select { min-width: 110px; cursor: pointer; }
+.search-input  { flex: 1; min-width: 180px; }
+.search-select:focus,
+.search-input:focus {
+    outline: none;
+    background: #fff;
+    border-color: var(--green-500);
+    box-shadow: 0 0 0 3px rgba(151, 196, 89, 0.18);
+}
+
+/* ───────── 버튼 영역 ───────── */
+.board-buttons {
+    display: flex;
+    align-items: center;
+    margin-bottom: 16px;
+}
+.btn-left { display: flex; gap: 8px; }
+
+.btn-right { margin-left: auto; }
+
+/* 검색 버튼 (연두 포인트) */
+.btn-search {
+    height: 40px; padding: 0 18px;
+    border: none; border-radius: 10px;
+    background: var(--green-400); color: var(--green-900);
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: background .15s;
+}
+.btn-search:hover { background: var(--green-500); }
+
+/* 초기화 버튼 (아웃라인) */
+.btn-reset {
+    height: 40px; padding: 0 16px;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: #fff; color: var(--ink-2);
+    font-size: 14px; font-weight: 500; cursor: pointer;
+    transition: background .12s;
+}
+.btn-reset:hover { background: var(--line-soft); }
+
+/* 글쓰기 버튼 */
+.btn-write {
+    height: 40px; padding: 0 18px;
+    border: none; border-radius: 10px;
+    background: var(--green-400); color: var(--green-900);
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: background .15s;
+}
+.btn-write:hover { background: var(--green-500); }
+
+/* ───────── 목록 영역 ───────── */
+.board-card { padding: 0; overflow: hidden; }
+.board-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+.board-table th {
+    text-align: left;
+    font-size: 12px; font-weight: 600;
+    color: var(--ink-3);
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+}
+.board-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--ink-2);
+}
+.board-table tbody tr { transition: background .1s; }
+.board-table tbody tr:hover { background: var(--line-soft); }
+.board-table tbody tr:last-child td { border-bottom: none; }
+.board-table tr.pinned td { background: #fbfdf7; }
+.board-table tr.pinned:hover td { background: var(--green-50); }
+
+/* 열 너비 / 정렬 */
+.board-table th,
+.board-table td {
+    padding: 14px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--line-soft);
+}
+.board-table th {
+    color: var(--ink-3);
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--bg);
+}
+th.col-views { text-align: right; }
+th.col-no    { text-align: center; }
+
+.empty {
+    text-align: center !important;
+    color: var(--ink-3);
+    padding: 40px 0 !important;
+}
+
+/* ───────── 페이지네이션 영역 ───────── */
+.pagination {
+    display: flex; justify-content: center; gap: 6px; margin-top: 22px;
+}
+.pg-btn {
+    min-width: 34px; height: 34px;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: #fff; color: var(--ink-2);
+    font-size: 14px; cursor: pointer;
+    transition: background .12s, border-color .12s;
+}
+.pg-btn:hover:not(:disabled) { background: var(--line-soft); }
+.pg-btn.active {
+    background: var(--green-400); border-color: var(--green-400);
+    color: var(--green-900); font-weight: 600;
+}
+.pg-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* ───────── 반응형 ───────── */
+@media (max-width: 720px) {
+    .col-author, .col-views { display: none; }
+    .board-buttons { flex-direction: column; align-items: stretch; gap: 8px; }
+    .btn-right .btn-write { width: 100%; }
+}

@@ -1,6 +1,6 @@
 import storeMenu from '@/js/store/store-menu.js'
 import storeSession from '@/js/store/store-session.js'
-import { NavLink } from "react-router-dom";
+import {Link, NavLink} from "react-router-dom";
 export default function SideBar() {
     const menuList = storeMenu.getMenuList();
     const userInfo = storeSession.getUseInfo();
@@ -8,7 +8,7 @@ export default function SideBar() {
     return (
         <aside className="sidebar">
             <div className="logo">
-                <span className="mark"><img src="/public/favicon.svg" alt="" className="img"/></span>
+                <span className="mark"><img src="/favicon.svg" alt="" className="img"/></span>
                 <span>짜스</span>
             </div>
 
@@ -25,13 +25,13 @@ export default function SideBar() {
                 ))
             }
             <div className="sidebar-foot">
-                <div className="user">
+                <Link to="/main/Mypage" className="user">
                     <div className="avatar">{userInfo.userNm.substring(0,1)}</div>
                     <div>
                         <div className="name">{userInfo.userNm}</div>
                         <div className="mail">user@example.com</div>
                     </div>
-                </div>
+                </Link>
             </div>
         </aside>
     );

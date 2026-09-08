@@ -21,6 +21,14 @@ axiosInstance.interceptors.response.use(
     }
 );
 
+axiosInstance.interceptors.request.use((config) => {
+    const token = storeSession.getToken();
+    if (token) {
+        config.headers["Authorization"] = `${accessToken}`;
+    }
+    return config;
+});
+
 function HEADER_JSON() {
     return {
         headers: {

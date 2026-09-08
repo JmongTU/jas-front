@@ -10,8 +10,6 @@ export default function GlobalRouter({ children }) {
     useEffect(() => {
         const userInfo = store.getState().get("userInfo");
         const menuList = store.getState().get("menuList") || [];
-        console.log(userInfo)
-        console.log(menuList)
 
         if (!userInfo && location.pathname !== "/") {
             alert('로그인이 필요한 서비스입니다.');
@@ -33,7 +31,7 @@ export default function GlobalRouter({ children }) {
 
             if(!(menuYn || DefaultMenuYn || DefaultLayoutMenuYn)) {
                 alert('접근이 불가한 주소입니다.');
-                navigate('/main/Home', { replace: true, state: { from: location } });
+                navigate('/main/Home', { replace: false, state: { from: location } });
             }
         }
 
