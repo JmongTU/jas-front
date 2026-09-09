@@ -23,8 +23,9 @@ axiosInstance.interceptors.response.use(
 
 axiosInstance.interceptors.request.use((config) => {
     const token = storeSession.getToken();
+    console.log(token)
     if (token) {
-        config.headers["Authorization"] = `${accessToken}`;
+        config.headers["Authorization"] = `Bearer ${token}`;
     }
     return config;
 });

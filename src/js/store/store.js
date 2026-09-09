@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
 
 export const store = create(
     persist(
@@ -31,6 +31,7 @@ export const store = create(
         }),
         {
             name: 'jas-storage',
+            storage: createJSONStorage(() => sessionStorage),
         }
     )
 );

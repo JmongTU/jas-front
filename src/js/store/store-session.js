@@ -10,7 +10,7 @@ export default {
     },
 
     getToken: function () {
-        return store.getState().get('userInfo')?.token ?? null;
+        return store.getState().get('token') ?? null;
     },
 
     setSession: function (object) {

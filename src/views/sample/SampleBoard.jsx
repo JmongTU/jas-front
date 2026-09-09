@@ -1,7 +1,9 @@
 import { useState } from "react";
 import Grid from '@/components/grid.jsx'
+import { useNavigate } from 'react-router-dom';
 
 export default function Board() {
+    const navigate = useNavigate();
     const [gridHeader, setGridHeader] = useState([
         { title: 'ID', field: 'id', },
         { title: '카테고리', field: 'car', },
@@ -12,9 +14,6 @@ export default function Board() {
     ]);
     const param = {};
     const gridAPIUrl = '/sample/board';
-
-
-
     const [catInput, setCatInput] = useState("전체");
     const [keywordInput, setKeywordInput] = useState("");
 
@@ -23,7 +22,10 @@ export default function Board() {
 
     }
 
-    // 초기화
+    function navigateToDetail(id) {
+        navigate('/sample/BoardDetail', {state: {boardId: id}});
+    }
+
     function reset() {
         setCatInput("전체");
         setKeywordInput("");
@@ -75,6 +77,8 @@ export default function Board() {
                     headers={gridHeader}
                     apiUrl={gridAPIUrl}
                     param={param}
+                    pagination={10}
+                    onClick={navigateToDetail}
                 />
 
                 <div className="board-buttons">
