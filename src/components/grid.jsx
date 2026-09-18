@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import apiCall from "@/js/api-call.js";
 
-export default function Grid({ headers = [], apiUrl = '', param = {}, pagination = 0, onClick = ()=>{} }) {
+export default function Grid({ headers = [], apiUrl = '', param = {}, pagination = 0, rowClick = ()=>{} }) {
     const [dataList, setDataList] = useState([]);
     const [page, setPage] = useState(1);
 
@@ -41,7 +41,7 @@ export default function Grid({ headers = [], apiUrl = '', param = {}, pagination
                         </tr>
                     )}
                     {filtered.map((data) => (
-                        <tr key={data.id}>
+                        <tr key={data.id} onClick={ () => rowClick(data)}>
                             {headers.map((item) => (
                                 <td key={data.id + '-' + item.field}>{data[item.field]}</td>
                             ))}

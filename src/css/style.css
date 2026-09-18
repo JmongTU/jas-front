@@ -403,3 +403,83 @@ th.col-no    { text-align: center; }
     .board-buttons { flex-direction: column; align-items: stretch; gap: 8px; }
     .btn-right .btn-write { width: 100%; }
 }
+
+/* ========================= sidebar 추가 수정 ========================= */
+.nav-scroll { flex: 1; overflow-y: auto; }
+
+/* ───────── 대분류(부모) 항목 ───────── */
+.nav-parent {
+    width: 100%;
+    border: none;
+    background: none;
+    font-family: inherit;
+    text-align: left;
+}
+.nav-parent .arrow {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--ink-3);
+    transition: transform .18s;
+}
+.nav-parent.open .arrow { transform: rotate(180deg); }  /* 펼치면 화살표 회전 */
+
+/* ───────── 2뎁스 하위 메뉴 ───────── */
+.nav-sub {
+    display: flex;
+    flex-direction: column;
+    margin: 2px 0 4px;
+    padding-left: 12px;               /* 들여쓰기 */
+    border-left: 1px solid var(--line);
+    margin-left: 22px;                /* 아이콘 폭만큼 맞춤 */
+}
+.nav-subitem {
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: background .12s, color .12s;
+}
+.nav-subitem:hover { background: var(--line-soft); color: var(--ink); }
+.nav-subitem.active {
+    background: var(--green-50);
+    color: var(--green-700);
+    font-weight: 600;
+}
+
+/* ───────── 하단 사용자 영역 ───────── */
+.sidebar-foot { position: relative; }   /* 팝오버 기준점 */
+
+.user.active { background: var(--line-soft); }
+
+/* 팝오버 — 사용자 영역 위로 뜸 */
+.user-popover {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100% + 6px);          /* 사용자 영역 바로 위 */
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 6px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    z-index: 20;
+}
+.pop-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: none;
+    background: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: inherit;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: background .12s;
+}
+.pop-item:hover { background: var(--line-soft); }
+.pop-item.danger { color: #c9776b; }
+.pop-item.danger:hover { background: #fbeeee; }

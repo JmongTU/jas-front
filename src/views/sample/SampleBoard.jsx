@@ -17,13 +17,12 @@ export default function Board() {
     const [catInput, setCatInput] = useState("전체");
     const [keywordInput, setKeywordInput] = useState("");
 
-    // 검색 실행
     function search() {
-
+        
     }
 
-    function navigateToDetail(id) {
-        navigate('/sample/BoardDetail', {state: {boardId: id}});
+    function navigateToDetail(row) {
+        navigate('/sample/BoardDetail', {state: {row}});
     }
 
     function reset() {
@@ -78,7 +77,7 @@ export default function Board() {
                     apiUrl={gridAPIUrl}
                     param={param}
                     pagination={10}
-                    onClick={navigateToDetail}
+                    rowClick={navigateToDetail}
                 />
 
                 <div className="board-buttons">
