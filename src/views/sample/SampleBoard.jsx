@@ -2,7 +2,7 @@ import { useState } from "react";
 import Grid from '@/components/grid.jsx'
 import { useNavigate } from 'react-router-dom';
 
-export default function Board() {
+export default function SampleBoard() {
     const navigate = useNavigate();
     const [gridHeader, setGridHeader] = useState([
         { title: 'ID', field: 'id', },
@@ -22,7 +22,7 @@ export default function Board() {
     }
 
     function navigateToDetail(row) {
-        navigate('/sample/BoardDetail', {state: {row}});
+        navigate('/sample/BoardDetail', {state: {id: row.id}});
     }
 
     function reset() {

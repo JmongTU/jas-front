@@ -28,7 +28,6 @@ export const defaultLayoutMenuList = [
 
 export default function App() {
     const menuList = storeMenu.getMenuList();
-    console.log(menuList)
     // useScript('/src/js/api-call.js');
 
     return (

@@ -4,7 +4,8 @@ import {NavLink} from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 
 export default function SideBar() {
-    const menuList = storeMenu.getMenuList();
+    const menuTreeList = storeMenu.getMenuTreeList();
+    console.log(menuTreeList)
     const userInfo = storeSession.getUseInfo();
     const [userOpen, setUserOpen] = useState(false);
     const footRef = useRef(null);
@@ -44,15 +45,11 @@ export default function SideBar() {
 
             <div className="nav-label">메뉴</div>
             {
-                menuList.map((item) => item.leftMenuYn === 'Y' && (
-                    <NavLink
-                        key={item.menuUrl}
-                        to={item.menuUrl}
-                        className={({ isActive }) => "nav-item" + (isActive ? " active" : "")}
-                    >
-                        <span className={`ic ic-${item.icon}`}></span> {item.menuNm}
-                    </NavLink>
-                ))
+                menuTreeList
+                    .filter((item) => item.leftMenuYn === 'Y' && item.upperMenuId === '0')
+                    .map((item) => (
+                        <MenuNode key={item.menuId} node={item} />
+                    ))
             }
             <div className="sidebar-foot">
                 {userOpen && (
@@ -77,4 +74,37 @@ export default function SideBar() {
             </div>
         </aside>
     );
+}
+
+function MenuNode({ node }) {
+    const children = (node.childrows || []).filter((c) => c.leftMenuYn === 'Y');
+    const hasChildren = children.length > 0;
+
+    if (node.menuUrl && !hasChildren) {
+        return (
+            <NavLink
+                to={node.menuUrl}
+                className={({ isActive }) => "nav-item" + (isActive ? " active" : "")}
+            >
+                <span className={`ic ic-${node.icon}`}></span> {node.menuNm}
+            </NavLink>
+        );
+    }
+
+    if (hasChildren) {
+        return (
+            <div className="nav-group">
+                <div className="nav-item nav-parent">
+                    <span className={`ic ic-${node.icon}`}></span> {node.menuNm}
+                </div>
+                <div className="nav-sub">
+                    {children.map((child) => (
+                        <MenuNode key={child.menuId} node={child} />
+                    ))}
+                </div>
+            </div>
+        );
+    }
+
+    return null;
 }

@@ -141,5 +141,6 @@ body {
 .ic-project::before   { content: "📁"; }
 .ic-todo::before      { content: "✅"; }
 .ic-calendar::before  { content: "📅"; }
+.ic-config::before  { content: "⚙️"; }
 
 a {text-decoration: none;}
