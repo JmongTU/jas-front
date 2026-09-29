@@ -1,29 +1,66 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import apiCall from "@/js/api-call.js";
+import { Input, FormProvider } from "@/components/InputForm.jsx"
 
 export default function BoardDetail() {
     const location = useLocation();
     const navigate = useNavigate();
 
     const id = location.state?.id;
-    const [data, setData] = useState(null);
+    const [data, setData] = useState({
+        "car": "",
+        "title": "",
+        "author": "",
+        "date": "",
+        "views": "",
+        "content": "",
+    });
 
     useEffect(() => {
         apiCall.get("/sample/board/detail", { id: id },
             (res) => setData(res),
-            (err) => console.log(err),
+            (err) => {
+                console.log(err);
+                alert("조회에 실패하였습니다.");
+            },
         );
     }, [id]);
 
     function goList()  { navigate("/sample/SampleBoard"); }
 
-    function goEdit() {
+    function goSave() {
+        if(!confirm("저장하시겠습니까?")) {
+            return false;
+        }
+
         apiCall.put(
             "/sample/board",
             data,
             (res) => {
-                alert("저장하였습니다.");
+                if(res.res > 0) {
+                    alert("저장하였습니다.");
+                } else {
+                    alert("저장에 실패하였습니다.");
+                }
+            },
+            (err) => {
+                alert("저장에 실패하였습니다.");
+            }
+        )
+    }
+
+    function goDelete() {
+        if(!confirm("삭제하시겠습니까?")) {
+            return false;
+        }
+
+        apiCall.delete(
+            "/sample/board",
+            data,
+            (res) => {
+                alert("삭제하였습니다.");
+                navigate('/sample/SampleBoard');
             },
             (err) => {
                 alert("저장에 실패하였습니다.");
@@ -39,49 +76,51 @@ export default function BoardDetail() {
                     <h1>게시글 상세</h1>
                 </div>
 
-                <div className="detail-form">
-                    <div className="form-row">
-                        <div className="form-label">분류</div>
-                        <div className="form-value">
-                            <input type="text" className="form-input" value={data?.car} readOnly />
+                <FormProvider data={data} setData={setData}>
+                    <div className="detail-form">
+                        <div className="form-row">
+                            <div className="form-label">분류</div>
+                            <div className="form-value">
+                                <Input value={data.car} id="car" />
+                            </div>
+                        </div>
+
+                        <div className="form-row">
+                            <div className="form-label">제목</div>
+                            <div className="form-value">
+                                <Input value={data.title} id="title" />
+                            </div>
+                        </div>
+
+                        <div className="form-row">
+                            <div className="form-label">작성자</div>
+                            <div className="form-value">{data.author}</div>
+                        </div>
+
+                        <div className="form-row">
+                            <div className="form-label">작성일</div>
+                            <div className="form-value">{data.date}</div>
+                        </div>
+
+                        <div className="form-row">
+                            <div className="form-label">조회수</div>
+                            <div className="form-value">{data.views}</div>
+                        </div>
+
+                        <div className="form-row form-row-textarea">
+                            <div className="form-label">내용</div>
+                            <div className="form-value">
+                                <textarea className="form-textarea" value={data.content} readOnly />
+                            </div>
                         </div>
                     </div>
-
-                    <div className="form-row">
-                        <div className="form-label">제목</div>
-                        <div className="form-value">
-                            <input type="text" className="form-input" value={data?.title} readOnly />
-                        </div>
-                    </div>
-
-                    <div className="form-row">
-                        <div className="form-label">작성자</div>
-                        <div className="form-value">{data?.author}</div>
-                    </div>
-
-                    <div className="form-row">
-                        <div className="form-label">작성일</div>
-                        <div className="form-value">{data?.date}</div>
-                    </div>
-
-                    <div className="form-row">
-                        <div className="form-label">조회수</div>
-                        <div className="form-value">{data?.views}</div>
-                    </div>
-
-                    <div className="form-row form-row-textarea">
-                        <div className="form-label">내용</div>
-                        <div className="form-value">
-                            <textarea className="form-textarea" value={data?.content} readOnly />
-                        </div>
-                    </div>
-                </div>
+                </FormProvider>
 
                 {/* 버튼 */}
                 <div className="board-buttons">
                     <div className="btn-right">
-                        <button className="btn-reset" onClick={goEdit}>수정</button>
-                        <button className="btn-delete">삭제</button>
+                        <button className="btn-reset" onClick={goSave}>수정</button>
+                        <button className="btn-delete" onClick={goDelete}>삭제</button>
                         <button className="btn-reset" onClick={goList}>목록</button>
                     </div>
                 </div>

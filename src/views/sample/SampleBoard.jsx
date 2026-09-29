@@ -21,6 +21,10 @@ export default function SampleBoard() {
         
     }
 
+    function goWrite() {
+        navigate("/sample/BoardCreate");
+    }
+
     function navigateToDetail(row) {
         navigate('/sample/BoardDetail', {state: {id: row.id}});
     }
@@ -84,7 +88,7 @@ export default function SampleBoard() {
                     <div className="btn-left">
                     </div>
                     <div className="btn-right">
-                        <button className="btn-write">＋ 글쓰기</button>
+                        <button className="btn-write" onClick={goWrite}>＋ 글쓰기</button>
                     </div>
                 </div>
             </div>

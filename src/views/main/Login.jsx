@@ -20,7 +20,10 @@ export default function Login() {
                 storeSession.setSession(res);
                 navigate("/main/Home");
             },
-            (err) => console.log(err),
+            (err) => {
+                alert("로그인에 실패하였습니다.")
+                console.log(err)
+            },
         )
     }
 

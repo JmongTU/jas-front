@@ -5,7 +5,6 @@ import { useState, useEffect, useRef } from "react";
 
 export default function SideBar() {
     const menuTreeList = storeMenu.getMenuTreeList();
-    console.log(menuTreeList)
     const userInfo = storeSession.getUseInfo();
     const [userOpen, setUserOpen] = useState(false);
     const footRef = useRef(null);
