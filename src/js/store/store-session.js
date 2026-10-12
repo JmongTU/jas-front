@@ -10,12 +10,15 @@ export default {
     },
 
     getToken: function () {
-        return store.getState().get('userInfo')?.token ?? null;
+        return store.getState().get('token') ?? null;
     },
 
     setSession: function (object) {
         store.getState().set("menuList", object?.menuList);
+        store.getState().set("menuTreeList", object?.menuList);
         store.getState().set("userInfo", object?.userInfo);
+        store.getState().set("token", object?.token);
+
     },
 
     getUseInfo: function() {

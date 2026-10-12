@@ -1,0 +1,165 @@
+import { useEffect, useState, useImperativeHandle } from "react";
+import apiCall from "@/js/api-call.js";
+import { v4 as uuidv4 } from "uuid";
+
+export default function Grid({ headers = [], apiUrl = '', param = {}, pagination = 0, rowClick = ()=>{}, rowButtons, onSave }, ref) {
+    const [dataList, setDataList] = useState([]);
+    const [page, setPage] = useState(1);
+    const totalPage = pagination > 0 ? Math.ceil(dataList.length / pagination) : 1;
+    const [checked, setChecked] = useState({});
+
+    useImperativeHandle(ref, () => ({
+        doSearch() {
+            getDataList();
+        },
+    }));
+
+    useEffect(() => {
+        getDataList();
+    }, [apiUrl]);
+
+    const visible = dataList.filter((row) => row._status !== 'D');
+    const filtered = pagination > 0
+        ? visible.slice((page - 1) * pagination, page * pagination)
+        : visible;
+
+    function getDataList() {
+        apiCall.get(apiUrl, param,
+            (res) => {
+                const rows = res.map((row) => ({
+                    ...row,
+                    '_status': '',
+                    '_key': uuidv4(),
+                }));
+                setDataList(rows);
+                setPage(1);
+            },
+            (err) => {
+                alert('데이터를 불러오는 중 에러가 발생하였습니다.');
+            }
+        );
+    }
+
+    function toggleCheck(key) {
+        setChecked((prev) => ({ ...prev, [key]: !prev[key] }));
+    }
+
+    function addRow() {
+        const emptyRow = {};
+        headers.filter((h) => h.edit).forEach((h) => {
+            emptyRow[h.field] = "";
+        });
+        const row = {'_key': uuidv4(), '_status': 'C', ...emptyRow,}
+        setDataList([...dataList, row]);
+    }
+
+    function delRow() {
+        setDataList((prev) => prev
+            .filter((row) => !(checked[row._key] && row._status === 'C'))
+            .map((row) => checked[row._key] ? { ...row, _status: 'D' } : row)
+        );
+        setChecked({});
+    }
+
+    function changeCell(key, field, value) {
+        setDataList((prev) => prev.map((row) => {
+            if (row._key !== key) return row;
+            const nextStatus = row._status === "C" ? "C" : "U";
+            return { ...row, [field]: value, _status: nextStatus };
+        }));
+    }
+
+    function save() {
+        const changes = {
+            addRows: dataList.filter((d) => d._status === 'C'),
+            delRows: dataList.filter((d) => d._status === 'D'),
+            updRows: dataList.filter((d) => d._status === 'U'),
+        };
+        if (onSave) onSave(changes);
+    }
+
+    return (
+        <div>
+            {rowButtons && (
+                <div className="board-buttons">
+                    <div className="btn-right">
+                        {rowButtons[0] === 'C' && ( <button className="btn-search sm" onClick={addRow}>추가</button> )}
+                        {rowButtons[1] === 'D' && ( <button className="btn-danger sm" onClick={delRow}>삭제</button> )}
+                        {rowButtons[2] === 'U' && ( <button className="btn-reset sm" onClick={save}>저장</button> )}
+                    </div>
+                </div>
+            )}
+            <div className="card board-card">
+                <table className="board-table">
+                    <thead>
+                        <tr>
+                            {rowButtons && rowButtons[1] === 'D' && <th className="col-check"></th>}
+                            {headers.map((item) => (
+                                <th key={item.title}>{item.title}</th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {visible.length === 0 && (
+                        <tr>
+                            <td colSpan={headers.length + (rowButtons && rowButtons[1] === 'D' ? 1 : 0)} className="empty">검색 결과가 없습니다.</td>
+                        </tr>
+                    )}
+                    {filtered.map((data) => (
+                        <tr key={data._key} onClick={ () => rowClick(data)}>
+                            {rowButtons && rowButtons[1] === 'D' && (
+                                <td className="col-check" onClick={(e) => e.stopPropagation()}>
+                                    <input
+                                        type="checkbox"
+                                        checked={!!checked[data._key]}
+                                        onChange={() => toggleCheck(data._key)}
+                                    />
+                                </td>
+                            )}
+
+                            {headers.map((item) => (
+                                <td key={item.field + "-" + data._key}>
+                                    {
+                                        item.edit !== undefined ? (
+                                            <input
+                                                className="grid-input"
+                                                value={data[item.field] ?? ""}
+                                                onChange={(e) => changeCell(data._key, item.field, e.target.value)}
+                                            />
+                                        ) : (
+                                            data[item.field]
+                                        )
+                                    }
+
+                                </td>
+                            ))}
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
+            </div>
+
+            {pagination > 0 && (
+                <div className="pagination">
+                    <button className="pg-btn" disabled={page === 1} onClick={() => setPage(page - 1)}>‹</button>
+                    {[-2, -1, 0, 1, 2].map((n) => {
+                        const nowPage = page + n;
+                        if (nowPage < 1 || nowPage > totalPage) {
+                            return null;
+                        }
+                        return (
+                            <button
+                                key={nowPage}
+                                className={"pg-btn" + (0 === n ? " active" : "")}
+                                onClick={() => setPage(nowPage)}
+                            >
+                                {nowPage}
+                            </button>
+                        );
+                    })}
+                    <button className="pg-btn" disabled={page === totalPage} onClick={() => setPage(page + 1)}>›</button>
+                </div>
+            )}
+        </div>
+    );
+}

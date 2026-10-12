@@ -240,3 +240,510 @@
     .sidebar { display: none; }
     .search { width: 160px; }
 }
+
+/* ═══════════════ 게시판 ═══════════════ */
+/* =========================================================
+   board.css — 게시판 화면 전용
+   base.css 를 먼저 불러온 뒤 적용
+   ========================================================= */
+
+/* ───────── 제목 영역 ───────── */
+.board-title { margin-bottom: 16px; }
+.board-title h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.4px; }
+.board-title p  { margin-top: 6px; font-size: 14px; color: var(--ink-3); }
+
+/* ───────── 검색조건 영역 ───────── */
+.board-search {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+}
+.search-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 16px;
+}
+
+.search-row > div {
+    flex: 1;
+    display: flex;        /* 추가 */
+    align-items: center;
+    gap: 10px;
+}
+
+.search-label {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-2);
+}
+
+/* ───────── 버튼 영역 ───────── */
+.board-buttons {
+    display: flex;
+    align-items: center;
+    margin-bottom: 16px;
+}
+.btn-left { display: flex; gap: 8px; }
+
+.btn-right { display: flex; margin-left: auto; gap: 8px; }
+
+/* 검색 버튼 (연두 포인트) */
+.btn-search {
+    height: 40px; padding: 0 18px;
+    border: none; border-radius: 10px;
+    background: var(--green-400); color: var(--green-900);
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: background .15s;
+}
+.btn-search:hover { background: var(--green-500); }
+
+/* 초기화 버튼 (아웃라인) */
+.btn-reset {
+    height: 40px; padding: 0 16px;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: #fff; color: var(--ink-2);
+    font-size: 14px; font-weight: 500; cursor: pointer;
+    transition: background .12s;
+}
+.btn-reset:hover { background: var(--line-soft); }
+
+/* 초기화 버튼 (아웃라인) */
+.btn-danger {
+    border: none; border-radius: 10px;
+    background: #e8a89e; color: #5c1f16;
+    font-weight: 600; cursor: pointer;
+    transition: background .15s;
+}
+.btn-danger:hover { background: #dd9388; }
+
+/* 초기화 버튼 (아웃라인) */
+.btn-submit {
+    height: 40px; padding: 0 16px;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: #6282fa; color: var(--ink-2);
+    font-size: 14px; font-weight: 500; cursor: pointer;
+    transition: background .12s;
+}
+
+.btn-reset:hover { background: var(--line-soft); }
+
+/* 글쓰기 버튼 */
+.btn-write {
+    height: 40px; padding: 0 18px;
+    border: none; border-radius: 10px;
+    background: var(--green-400); color: var(--green-900);
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: background .15s;
+}
+.btn-write:hover { background: var(--green-500); }
+
+.sm {
+    height: 30px; padding: 0 14px; font-size: 13px; border-radius: 3px;
+}
+
+/* ───────── 목록 영역 ───────── */
+.board-card { padding: 0; overflow: hidden; }
+.board-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+.board-table th {
+    text-align: left;
+    font-size: 12px; font-weight: 600;
+    color: var(--ink-3);
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+}
+.board-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--ink-2);
+}
+.board-table tbody tr { transition: background .1s; }
+.board-table tbody tr:hover { background: var(--line-soft); }
+.board-table tbody tr:last-child td { border-bottom: none; }
+.board-table tr.pinned td { background: #fbfdf7; }
+.board-table tr.pinned:hover td { background: var(--green-50); }
+
+/* 열 너비 / 정렬 */
+.board-table th,
+.board-table td {
+    padding: 14px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--line-soft);
+}
+.board-table th {
+    color: var(--ink-3);
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--bg);
+}
+th.col-views { text-align: right; }
+th.col-no    { text-align: center; }
+
+.empty {
+    text-align: center !important;
+    color: var(--ink-3);
+    padding: 40px 0 !important;
+}
+
+/* ───────── 페이지네이션 영역 ───────── */
+.pagination {
+    display: flex; justify-content: center; gap: 6px; margin-top: 22px;
+}
+.pg-btn {
+    min-width: 34px; height: 34px;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: #fff; color: var(--ink-2);
+    font-size: 14px; cursor: pointer;
+    transition: background .12s, border-color .12s;
+}
+.pg-btn:hover:not(:disabled) { background: var(--line-soft); }
+.pg-btn.active {
+    background: var(--green-400); border-color: var(--green-400);
+    color: var(--green-900); font-weight: 600;
+}
+.pg-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* ───────── 반응형 ───────── */
+@media (max-width: 720px) {
+    .col-author, .col-views { display: none; }
+    .board-buttons { flex-direction: column; align-items: stretch; gap: 8px; }
+    .btn-right .btn-write { width: 100%; }
+}
+
+/* ========================= sidebar 추가 수정 ========================= */
+.nav-scroll { flex: 1; overflow-y: auto; }
+
+/* ───────── 부모 메뉴 (hover 시 하위 펼침) ───────── */
+.nav-group { position: relative; }
+
+.nav-parent { cursor: default; }
+.nav-parent .arrow {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--ink-3);
+    transition: transform .15s;
+}
+
+/* 하위 메뉴 — 평소엔 접힘 */
+.nav-sub {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height .2s ease;
+    margin-left: 22px;
+    border-left: 1px solid var(--line);
+    padding-left: 12px;
+}
+
+/* 부모에 마우스 올리면 하위 펼침 */
+.nav-group:hover .nav-sub { max-height: 500px; }
+.nav-group:hover .nav-parent .arrow { transform: rotate(90deg); }
+
+/* 하위 항목 (nav-item 을 그대로 재사용하되 크기만 축소) */
+.nav-sub .nav-item {
+    font-size: 13px;
+    padding: 8px 12px;
+}
+
+/* ───────── 하단 사용자 영역 ───────── */
+.sidebar-foot { position: relative; }
+
+.user .user-caret {
+    margin-left: auto; font-size: 11px; color: var(--ink-3);
+    transition: transform .18s;
+}
+.user.active { background: var(--line-soft); }
+.user.active .user-caret { transform: rotate(180deg); }
+
+.user-popover {
+    position: absolute; left: 0; right: 0;
+    bottom: calc(100% + 6px);
+    background: #fff; border: 1px solid var(--line);
+    border-radius: 12px; padding: 6px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    z-index: 20;
+}
+.pop-item {
+    width: 100%; display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border: none; background: none;
+    border-radius: 8px; font-size: 13px; font-family: inherit;
+    color: var(--ink-2); cursor: pointer; transition: background .12s;
+}
+.pop-item:hover { background: var(--line-soft); }
+.pop-item.danger { color: #c9776b; }
+.pop-item.danger:hover { background: #fbeeee; }
+
+/* ============== 상세 ============== */
+/* 폼 전체 테두리 카드 */
+.detail-form {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 16px;
+}
+
+/* 한 줄 (라벨 + 값) */
+.form-row {
+    display: flex;
+    border-bottom: 1px solid var(--line);
+}
+.form-row:last-child { border-bottom: none; }
+
+/* 왼쪽 라벨 */
+.form-label {
+    width: 140px;
+    flex-shrink: 0;
+    background: var(--bg);
+    padding: 14px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-2);
+    display: flex;
+    align-items: center;
+    border-right: 1px solid var(--line);
+}
+
+/* 오른쪽 값 */
+.form-value {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+    color: var(--ink);
+}
+
+/* 값이 그냥 텍스트일 때 패딩 보정 */
+.form-row:not(.form-row-textarea) .form-value { padding: 14px 16px; }
+.form-row .form-value .form-input,
+.form-row .form-value .form-textarea { margin: 0; }
+
+/* 입력창 */
+.form-input {
+    width: 100%;
+    height: 40px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    padding: 0 12px;
+    font-size: 14px;
+    color: var(--ink);
+}
+.form-input:focus {
+    outline: none;
+    background: #fff;
+    border-color: var(--green-500);
+    box-shadow: 0 0 0 3px rgba(151, 196, 89, 0.18);
+}
+.form-input[readonly] { background: #fafaf8; cursor: default; }
+
+/* 내용 textarea */
+.form-row-textarea { align-items: stretch; }
+.form-row-textarea .form-label { align-items: flex-start; padding-top: 18px; }
+.form-textarea {
+    width: 100%;
+    min-height: 160px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    padding: 12px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--ink);
+    resize: vertical;
+    font-family: inherit;
+}
+.form-textarea:focus {
+    outline: none;
+    background: #fff;
+    border-color: var(--green-500);
+    box-shadow: 0 0 0 3px rgba(151, 196, 89, 0.18);
+}
+.form-textarea[readonly] { background: #fafaf8; }
+
+/* 삭제 버튼 */
+.btn-delete {
+    height: 40px; padding: 0 16px;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: #fff; color: #c9776b;
+    font-size: 14px; font-weight: 500; cursor: pointer;
+    transition: background .12s;
+}
+.btn-delete:hover { background: #fbeeee; border-color: #f0d0cb; }
+
+/* 빈 상태 */
+.detail-empty {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 16px; padding: 80px 0; color: var(--ink-3);
+}
+
+/* 반응형 — 좁으면 라벨을 위로 */
+@media (max-width: 640px) {
+    .form-row, .form-row-textarea { flex-direction: column; }
+    .form-label {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--line-soft);
+    }
+}
+
+/* ── 팝업 전체 틀 ── */
+.react-datepicker {
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    color: var(--ink);
+}
+
+/* 팝업을 띄우는 삼각형 꼬리 색 맞춤 */
+.react-datepicker__triangle { display: none; }   /* 꼬리 숨김 (깔끔) */
+
+/* ── 헤더 (월/년 + 요일) ── */
+.react-datepicker__header {
+    background: var(--green-50);
+    border-bottom: 1px solid var(--line);
+    padding-top: 12px;
+}
+.react-datepicker__current-month {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--green-900);
+    margin-bottom: 8px;
+}
+.react-datepicker__day-name {
+    color: var(--ink-3);
+    font-size: 11px;
+    width: 2rem;
+    line-height: 2rem;
+    margin: 2px;
+}
+
+/* ── 이전/다음 화살표 ── */
+.react-datepicker__navigation-icon::before {
+    border-color: var(--green-600);
+    border-width: 2px 2px 0 0;
+}
+.react-datepicker__navigation:hover *::before {
+    border-color: var(--green-700);
+}
+
+/* ── 날짜 셀 ── */
+.react-datepicker__day {
+    width: 2rem;
+    line-height: 2rem;
+    margin: 2px;
+    border-radius: 8px;
+    color: var(--ink);
+    font-size: 13px;
+    transition: background .12s, color .12s;
+}
+.react-datepicker__day:hover {
+    background: var(--line-soft);
+    border-radius: 8px;
+}
+
+/* 오늘 날짜 */
+.react-datepicker__day--today {
+    color: var(--green-700);
+    font-weight: 600;
+}
+
+/* 선택된 날짜 */
+.react-datepicker__day--selected,
+.react-datepicker__day--keyboard-selected {
+    background: var(--green-400) !important;
+    color: var(--green-900) !important;
+    font-weight: 600;
+    border-radius: 8px;
+}
+.react-datepicker__day--selected:hover {
+    background: var(--green-500) !important;
+}
+
+/* 다른 달 날짜 (흐리게) */
+.react-datepicker__day--outside-month {
+    color: #cccccc;
+}
+
+/* 기간 선택 시 범위 (range) */
+.react-datepicker__day--in-range,
+.react-datepicker__day--in-selecting-range {
+    background: var(--green-100);
+    color: var(--green-900);
+}
+
+/* 비활성 날짜 */
+.react-datepicker__day--disabled {
+    color: #d8d8d2;
+    cursor: not-allowed;
+}
+
+/* ── 입력창 (form-input 톤에 맞춤) ── */
+.react-datepicker__input-container input {
+    width: 270px;
+    height: 40px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 0 12px;
+    background: var(--bg);
+    font-size: 14px;
+    color: var(--ink);
+    font-family: inherit;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.react-datepicker__input-container input::placeholder {
+    color: #b6b6ae;
+}
+.react-datepicker__input-container input:focus {
+    outline: none;
+    background: #fff;
+    border-color: var(--green-500);
+    box-shadow: 0 0 0 3px rgba(151, 196, 89, 0.18);
+}
+
+/* ── 월/년 드롭다운 (dropdownMode 쓸 때) ── */
+.react-datepicker__month-select,
+.react-datepicker__year-select {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-size: 13px;
+}
+
+/* 팝업이 입력창을 꽉 채우도록 (선택) */
+.react-datepicker-wrapper { width: 100%; }
+
+/* 신규 추가된 행 강조 */
+.board-table tr.row-new td { background: #fbfdf7; }
+
+/* 셀 안 입력창 */
+.grid-input {
+    width: 100%;
+    height: 32px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    padding: 0 8px;
+    font-size: 13px;
+    color: var(--ink);
+}
+.grid-input:focus {
+    outline: none;
+    border-color: var(--green-500);
+    box-shadow: 0 0 0 2px rgba(151, 196, 89, 0.18);
+}
+.col-check { width: 44px; text-align: center; }
+.col-check input { width: 16px; height: 16px; accent-color: var(--green-500); cursor: pointer; }

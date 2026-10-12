@@ -1,8 +1,6 @@
-import { Button, Input} from '@/components/InputForm.jsx';
 import { useState } from 'react';
 import apiCall from '@/js/api-call.js'
 import storeSession from "@/js/store/store-session.js";
-import {Link} from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 
 export default function Login() {
@@ -22,7 +20,10 @@ export default function Login() {
                 storeSession.setSession(res);
                 navigate("/main/Home");
             },
-            (err) => console.log(err),
+            (err) => {
+                alert("로그인에 실패하였습니다.")
+                console.log(err)
+            },
         )
     }
 
