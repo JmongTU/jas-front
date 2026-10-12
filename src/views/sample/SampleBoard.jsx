@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import Grid from '@/components/grid.jsx'
 import { useNavigate } from 'react-router-dom';
 
@@ -16,9 +16,10 @@ export default function SampleBoard() {
     const gridAPIUrl = '/sample/board';
     const [catInput, setCatInput] = useState("전체");
     const [keywordInput, setKeywordInput] = useState("");
+    const gridRef = useRef(null);
 
     function search() {
-        
+        gridRef.current.doSearch();
     }
 
     function goWrite() {
@@ -82,6 +83,7 @@ export default function SampleBoard() {
                     param={param}
                     pagination={10}
                     rowClick={navigateToDetail}
+                    ref={gridRef}
                 />
 
                 <div className="board-buttons">

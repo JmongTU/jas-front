@@ -65,6 +65,7 @@ export default function DateInput({
             dateFormat="yyyy-MM-dd"
             popperPlacement="bottom-start"
             style={style}
+            onKeyDown={(e) => e.preventDefault()}
         />
     );
 }

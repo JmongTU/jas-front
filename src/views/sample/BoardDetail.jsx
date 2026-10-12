@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import apiCall from "@/js/api-call.js";
-import { Input, FormProvider } from "@/components/InputForm.jsx"
+import { Input, FormProvider, Textarea } from "@/components/InputForm.jsx"
 
 export default function BoardDetail() {
     const location = useLocation();
     const navigate = useNavigate();
-
     const id = location.state?.id;
     const [data, setData] = useState({
         "car": "",
@@ -110,7 +109,7 @@ export default function BoardDetail() {
                         <div className="form-row form-row-textarea">
                             <div className="form-label">내용</div>
                             <div className="form-value">
-                                <textarea className="form-textarea" value={data.content} readOnly />
+                                <Textarea value={data.content} id="content" />
                             </div>
                         </div>
                     </div>

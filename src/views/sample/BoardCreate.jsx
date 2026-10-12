@@ -73,7 +73,7 @@ export default function BoardCreate() {
                         <div className="form-row">
                             <div className="form-label">작성일</div>
                             <div className="form-value">
-                                <DatePicker />
+                                <DatePicker value={data.date} id="date"/>
                             </div>
                         </div>
 
