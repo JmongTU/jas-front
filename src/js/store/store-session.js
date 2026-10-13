@@ -14,11 +14,15 @@ export default {
     },
 
     setSession: function (object) {
-        store.getState().set("menuList", object?.menuList);
-        store.getState().set("menuTreeList", object?.menuList);
+        this.setMenu(object);
         store.getState().set("userInfo", object?.userInfo);
         store.getState().set("token", object?.token);
 
+    },
+
+    setMenu: function (object) {
+        store.getState().set("menuList", object?.menuList);
+        store.getState().set("menuTreeList", object?.menuTreeList);
     },
 
     getUseInfo: function() {

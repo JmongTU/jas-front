@@ -747,3 +747,37 @@ th.col-no    { text-align: center; }
 }
 .col-check { width: 44px; text-align: center; }
 .col-check input { width: 16px; height: 16px; accent-color: var(--green-500); cursor: pointer; }
+
+
+/* ═══════════════ 메뉴 관리 ═══════════════ */
+.menu-form-panel { background: var(--green-50); margin-bottom: 16px; }
+.menu-form-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+}
+.menu-form-head h2 { font-size: 15px; font-weight: 600; }
+.menu-form-grid {
+    display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px;
+}
+.menu-form-field { display: flex; flex-direction: column; gap: 6px; flex: 1 1 180px; min-width: 0; }
+.menu-form-field.wide   { flex: 2 1 260px; }
+.menu-form-field.narrow { flex: 0 0 100px; }
+.menu-form-field .form-input { background: #fff; }
+.menu-form-field .form-input:disabled { background: #f3f3ef; color: var(--ink-3); cursor: not-allowed; }
+.menu-form-checks { display: flex; gap: 14px; height: 40px; align-items: center; }
+.menu-form-checks .check { white-space: nowrap; }
+.menu-form-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+.menu-list-title { display: flex; align-items: baseline; gap: 8px; }
+.menu-list-title strong { font-size: 15px; font-weight: 600; }
+.menu-list-title span   { font-size: 13px; color: var(--ink-3); }
+
+.menu-tree-nm   { display: inline-flex; align-items: center; }
+.menu-tree-line { color: var(--ink-3); margin-right: 6px; }
+.menu-off       { color: var(--ink-3); }
+
+.col-menu-actions { width: 1%; white-space: nowrap; }
+.menu-actions { display: flex; gap: 6px; }
+.menu-actions .btn-delete { height: 30px; padding: 0 14px; font-size: 13px; border-radius: 3px; }   /* .btn-delete 가 .sm 보다 뒤에 선언돼 덮어쓰므로 */
+.menu-actions .btn-icon { padding: 0 10px; }
+.menu-actions button:disabled { opacity: .35; cursor: default; background: #fff; }

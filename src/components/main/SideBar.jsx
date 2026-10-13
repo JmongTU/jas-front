@@ -45,7 +45,7 @@ export default function SideBar() {
             <div className="nav-label">메뉴</div>
             {
                 menuTreeList
-                    .filter((item) => item.leftMenuYn === 'Y' && item.upperMenuId === '0')
+                    .filter((item) => item.leftMenuYn === 'Y')
                     .map((item) => (
                         <MenuNode key={item.menuId} node={item} />
                     ))

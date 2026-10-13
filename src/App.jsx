@@ -9,6 +9,12 @@ import { Suspense, lazy } from 'react';
 
 const pages = import.meta.glob('@/views/**/*.jsx');
 
+// 메뉴관리 '화면 컴포넌트' 선택지 (/src/views/system/MenuManage.jsx → /system/MenuManage)
+export const viewPathList = Object.keys(pages)
+    .map((path) => path.replace(/^\/src\/views/, '').replace(/\.jsx$/, ''))
+    .filter((path) => path !== '/main/Login')
+    .sort();
+
 function lazyPage(menuUrl) {
     const path = `/src/views${menuUrl}.jsx`;
     const loader = pages[path];

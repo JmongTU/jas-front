@@ -2,7 +2,7 @@ import { useEffect, useState, useImperativeHandle } from "react";
 import apiCall from "@/js/api-call.js";
 import { v4 as uuidv4 } from "uuid";
 
-export default function Grid({ headers = [], apiUrl = '', param = {}, pagination = 0, rowClick = ()=>{}, rowButtons, onSave }, ref) {
+export default function Grid({ headers = [], apiUrl = '', param = {}, pagination = 0, rowClick = ()=>{}, rowButtons, onSave, onLoad, ref }) {
     const [dataList, setDataList] = useState([]);
     const [page, setPage] = useState(1);
     const totalPage = pagination > 0 ? Math.ceil(dataList.length / pagination) : 1;
@@ -33,6 +33,7 @@ export default function Grid({ headers = [], apiUrl = '', param = {}, pagination
                 }));
                 setDataList(rows);
                 setPage(1);
+                if (onLoad) onLoad(rows);
             },
             (err) => {
                 alert('데이터를 불러오는 중 에러가 발생하였습니다.');
@@ -118,9 +119,11 @@ export default function Grid({ headers = [], apiUrl = '', param = {}, pagination
                             )}
 
                             {headers.map((item) => (
-                                <td key={item.field + "-" + data._key}>
+                                <td key={item.field + "-" + data._key} className={item.className}>
                                     {
-                                        item.edit !== undefined ? (
+                                        item.render ? (
+                                            item.render(data)
+                                        ) : item.edit !== undefined ? (
                                             <input
                                                 className="grid-input"
                                                 value={data[item.field] ?? ""}

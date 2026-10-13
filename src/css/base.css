@@ -142,5 +142,6 @@ body {
 .ic-todo::before      { content: "✅"; }
 .ic-calendar::before  { content: "📅"; }
 .ic-config::before  { content: "⚙️"; }
+.ic-chat::before      { content: "💬"; }
 
 a {text-decoration: none;}
