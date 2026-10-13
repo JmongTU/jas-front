@@ -5,6 +5,9 @@ import storeSession from "@/js/store/store-session.js"
 import { Input, Select, FormProvider } from "@/components/InputForm.jsx"
 import { viewPathList } from '@/App.jsx'
 
+// 메뉴 경로 = 라우트 경로 = src/views 아래 화면 파일 경로 (ex: /system/MenuManage → src/views/system/MenuManage.jsx)
+const MENU_URL_PATTERN = /^(\/[A-Za-z0-9_-]+)+$/;
+const viewPathSet = new Set(viewPathList);
 const ICON_LIST = ['home', 'dashboard', 'project', 'todo', 'calendar', 'config', 'chat'];
 const EMPTY_FORM = {
     menuId: '',
@@ -21,17 +24,47 @@ export default function MenuManage() {
     const gridRef = useRef(null);
     const [menuList, setMenuList] = useState([]);
     const [form, setForm] = useState(null);   // null 이면 폼 닫힘
+    const [collapsed, setCollapsed] = useState(() => new Set());   // 하위 메뉴를 접은 메뉴 ID
+
+    // 하위 메뉴가 있는 메뉴 / 접힌 메뉴 아래에 있어 숨길 메뉴 (menuList 는 트리 순서라 부모가 항상 먼저 나온다)
+    const menuIds = new Set(menuList.map((m) => m.menuId));
+    const parentIds = new Set(menuList.map((m) => m.upperMenuId).filter((id) => menuIds.has(id)));
+    const hiddenIds = new Set();
+    menuList.forEach((m) => {
+        if (collapsed.has(m.upperMenuId) || hiddenIds.has(m.upperMenuId)) hiddenIds.add(m.menuId);
+    });
+
+    function toggleMenu(menuId) {
+        setCollapsed((prev) => {
+            const next = new Set(prev);
+            if (next.has(menuId)) next.delete(menuId);
+            else next.add(menuId);
+            return next;
+        });
+    }
 
     const gridHeader = [
-        { title: '메뉴 ID', field: 'menuId' },
         { title: '메뉴명', field: 'menuNm', render: (row) => (
-            <span className="menu-tree-nm" style={{ paddingLeft: (row.lvl - 1) * 18 }}>
-                {row.lvl > 1 && <span className="menu-tree-line">└</span>}
+            <span className="menu-tree-nm" style={{ paddingLeft: (row.menuLvl - 1) * 18 }}>
+                {parentIds.has(row.menuId) ? (
+                    <button type="button" className="menu-tree-toggle"
+                            title={collapsed.has(row.menuId) ? '하위 메뉴 펼치기' : '하위 메뉴 접기'}
+                            aria-expanded={!collapsed.has(row.menuId)}
+                            onClick={() => toggleMenu(row.menuId)}/>
+                ) : (
+                    <span className="menu-tree-toggle"/>
+                )}
+                {row.menuLvl > 1 && <span className="menu-tree-line">└</span>}
                 {row.menuNm}
             </span>
         )},
         { title: '상위 메뉴', field: 'upperMenuNm', render: (row) => row.upperMenuNm || '-' },
-        { title: '화면 컴포넌트', field: 'menuUrl', render: (row) => row.menuUrl || '-' },
+        { title: '메뉴 경로', field: 'menuUrl', render: (row) => row.menuUrl ? (
+            <>
+                {row.menuUrl}
+                {!viewPathSet.has(row.menuUrl) && <span className="menu-off"> (화면 없음)</span>}
+            </>
+        ) : '-' },
         { title: '정렬', field: 'menuOrd' },
         { title: '사용', field: 'useYn', render: (row) => row.useYn === 'Y' ? '사용' : <span className="menu-off">미사용</span> },
         { title: '노출', field: 'leftMenuYn', render: (row) => row.leftMenuYn === 'Y' ? '노출' : <span className="menu-off">숨김</span> },
@@ -51,15 +84,6 @@ export default function MenuManage() {
     function nextOrd(upperMenuId, menuId) {
         const siblings = menuList.filter((m) => upperOf(m) === upperMenuId && m.menuId !== menuId);
         return siblings.reduce((max, m) => Math.max(max, Number(m.menuOrd) || 0), 0) + 1;
-    }
-
-    // 자기 자신과 하위 메뉴 ID (menuList 는 트리 순서라 부모가 항상 먼저 나온다)
-    function getDescendantIds(menuId) {
-        const ids = new Set([menuId]);
-        menuList.forEach((m) => {
-            if (ids.has(m.upperMenuId)) ids.add(m.menuId);
-        });
-        return ids;
     }
 
     function openCreate() {
@@ -116,6 +140,10 @@ export default function MenuManage() {
             alert('메뉴명을 입력해 주세요.');
             return;
         }
+        if (form.menuUrl.trim() && !MENU_URL_PATTERN.test(form.menuUrl.trim())) {
+            alert('메뉴 경로는 /폴더/화면명 형식(영문, 숫자, _, -)으로 입력해 주세요.');
+            return;
+        }
         const isNew = !form.menuId;
         if (!confirm(isNew ? '등록하시겠습니까?' : '저장하시겠습니까?')) {
             return;
@@ -150,24 +178,18 @@ export default function MenuManage() {
         apiCall.put('/system/menu/ord', { menuId: row.menuId, direction }, reload, onFail);
     }
 
-    // 상위 메뉴 선택지 : 수정 중이면 자기 자신과 하위 메뉴 제외
-    const excludeIds = form?.menuId ? getDescendantIds(form.menuId) : new Set();
+    // 상위 메뉴 선택지 : 1depth 메뉴만 (메뉴는 2depth 까지)
+    //   하위 메뉴를 가진 메뉴는 다른 메뉴 아래로 옮길 수 없으므로 수정 시 선택을 잠근다
     const upperMenuOptions = menuList
-        .filter((m) => !excludeIds.has(m.menuId))
-        .map((m) => ({
-            value: m.menuId,
-            label: '   '.repeat(m.lvl - 1) + (m.lvl > 1 ? '└ ' : '') + m.menuNm,
-        }));
+        .filter((m) => m.menuLvl === 1 && m.menuId !== form?.menuId)
+        .map((m) => ({ value: m.menuId, label: m.menuNm }));
 
-    // 화면 컴포넌트 선택지 : 다른 메뉴가 쓰는 화면은 선택 불가
+    // 메뉴 경로 자동완성 : 아직 메뉴에 연결되지 않은 화면 파일
     const usedUrls = new Set(menuList
         .filter((m) => m.menuUrl && m.menuId !== form?.menuId)
         .map((m) => m.menuUrl));
-    const viewOptions = viewPathList.map((path) => ({
-        value: path,
-        label: usedUrls.has(path) ? `${path} (사용 중)` : path,
-        disabled: usedUrls.has(path),
-    }));
+    const unusedViewPaths = viewPathList.filter((path) => !usedUrls.has(path));
+    const menuUrl = form?.menuUrl.trim() ?? '';
 
     const iconOptions = ICON_LIST.map((icon) => ({ value: icon, label: icon }));
 
@@ -178,7 +200,7 @@ export default function MenuManage() {
                 {/* ───────── 제목 영역 ───────── */}
                 <div className="board-title">
                     <h1>메뉴 관리</h1>
-                    <p>좌측 메뉴 구조와 화면 컴포넌트 연결, 사용 여부와 정렬 순서를 관리합니다.</p>
+                    <p>좌측 메뉴 구조와 메뉴 경로, 사용 여부와 정렬 순서를 관리합니다.</p>
                 </div>
 
                 {/* ───────── 등록 / 수정 영역 ───────── */}
@@ -186,7 +208,7 @@ export default function MenuManage() {
                     <FormProvider data={form} setData={setForm}>
                         <div className="board-search menu-form-panel">
                             <div className="menu-form-head">
-                                <h2>{form.menuId ? `메뉴 수정 (ID ${form.menuId})` : '메뉴 신규 등록'}</h2>
+                                <h2>{form.menuId ? '메뉴 수정' : '메뉴 신규 등록'}</h2>
                                 <button className="btn-reset sm" onClick={closeForm}>닫기</button>
                             </div>
 
@@ -197,12 +219,18 @@ export default function MenuManage() {
                                 </div>
                                 <div className="menu-form-field">
                                     <label className="search-label">상위 메뉴</label>
-                                    <Select id="upperMenuId" placeholder="상위 메뉴 없음"
-                                            options={upperMenuOptions} onChange={changeUpperMenu}/>
+                                    <Select id="upperMenuId"
+                                            placeholder="상위 메뉴 없음 (1depth)"
+                                            options={upperMenuOptions} onChange={changeUpperMenu}
+                                            disabled={parentIds.has(form.menuId)}/>
                                 </div>
                                 <div className="menu-form-field wide">
-                                    <label className="search-label">화면 컴포넌트</label>
-                                    <Select id="menuUrl" placeholder="화면 없음 (폴더 메뉴)" options={viewOptions}/>
+                                    <label className="search-label">메뉴 경로</label>
+                                    <Input id="menuUrl" list="menu-url-list" maxlength={300}
+                                           placeholder="ex: /system/CodeManage (비우면 폴더 메뉴)"/>
+                                    <datalist id="menu-url-list">
+                                        {unusedViewPaths.map((path) => <option key={path} value={path}/>)}
+                                    </datalist>
                                 </div>
                                 <div className="menu-form-field">
                                     <label className="search-label">아이콘</label>
@@ -225,6 +253,12 @@ export default function MenuManage() {
                                 </div>
                             </div>
 
+                            {menuUrl && MENU_URL_PATTERN.test(menuUrl) && !viewPathSet.has(menuUrl) && (
+                                <p className="menu-form-hint">
+                                    src/views{menuUrl}.jsx 파일이 아직 없습니다. 파일을 만들기 전까지 '화면 준비 중'으로 표시됩니다.
+                                </p>
+                            )}
+
                             <div className="menu-form-foot">
                                 <button className="btn-search sm" onClick={save}>{form.menuId ? '저장' : '등록'}</button>
                                 <button className="btn-reset sm" onClick={closeForm}>취소</button>
@@ -240,6 +274,8 @@ export default function MenuManage() {
                         <span>{menuList.length}건</span>
                     </div>
                     <div className="btn-right">
+                        <button className="btn-reset sm" onClick={() => setCollapsed(new Set())}>모두 펼치기</button>
+                        <button className="btn-reset sm" onClick={() => setCollapsed(new Set(parentIds))}>모두 접기</button>
                         <button className="btn-search sm" onClick={openCreate}>신규 등록</button>
                     </div>
                 </div>
@@ -249,6 +285,7 @@ export default function MenuManage() {
                     apiUrl="/system/menu"
                     ref={gridRef}
                     onLoad={setMenuList}
+                    rowFilter={(row) => !hiddenIds.has(row.menuId)}
                 />
             </div>
         </div>

@@ -2,7 +2,7 @@ import { useEffect, useState, useImperativeHandle } from "react";
 import apiCall from "@/js/api-call.js";
 import { v4 as uuidv4 } from "uuid";
 
-export default function Grid({ headers = [], apiUrl = '', param = {}, pagination = 0, rowClick = ()=>{}, rowButtons, onSave, onLoad, ref }) {
+export default function Grid({ headers = [], apiUrl = '', param = {}, pagination = 0, rowClick = ()=>{}, rowButtons, onSave, onLoad, rowFilter, ref }) {
     const [dataList, setDataList] = useState([]);
     const [page, setPage] = useState(1);
     const totalPage = pagination > 0 ? Math.ceil(dataList.length / pagination) : 1;
@@ -18,7 +18,7 @@ export default function Grid({ headers = [], apiUrl = '', param = {}, pagination
         getDataList();
     }, [apiUrl]);
 
-    const visible = dataList.filter((row) => row._status !== 'D');
+    const visible = dataList.filter((row) => row._status !== 'D' && (!rowFilter || rowFilter(row)));
     const filtered = pagination > 0
         ? visible.slice((page - 1) * pagination, page * pagination)
         : visible;

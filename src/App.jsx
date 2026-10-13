@@ -15,11 +15,29 @@ export const viewPathList = Object.keys(pages)
     .filter((path) => path !== '/main/Login')
     .sort();
 
+// 렌더마다 lazy() 를 새로 만들면 메뉴 store 가 갱신될 때 화면이 다시 마운트되므로 경로별로 캐시
+const pageCache = new Map();
+
 function lazyPage(menuUrl) {
-    const path = `/src/views${menuUrl}.jsx`;
-    const loader = pages[path];
-    if (!loader) return null;
-    return lazy(loader);
+    if (!pageCache.has(menuUrl)) {
+        const loader = pages[`/src/views${menuUrl}.jsx`];
+        pageCache.set(menuUrl, loader ? lazy(loader) : PageNotReady);
+    }
+    return pageCache.get(menuUrl);
+}
+
+// 메뉴는 등록됐지만 화면 파일(src/views/...)이 아직 없는 경우
+function PageNotReady() {
+    return (
+        <div className="main">
+            <div className="content">
+                <div className="board-title">
+                    <h1>화면 준비 중</h1>
+                    <p>메뉴는 등록되어 있지만 화면이 아직 개발되지 않았습니다.</p>
+                </div>
+            </div>
+        </div>
+    );
 }
 
 export const defaultMenuList = [
@@ -44,8 +62,8 @@ export default function App() {
                     <Route element={<Layout />}>
                         {
                             menuList.map((item) => {
+                                if (!item.menuUrl) return null;
                                 const Page = lazyPage(item.menuUrl);
-                                if (!Page) return null;
                                 return (
                                     <Route
                                         key={item.menuUrl}

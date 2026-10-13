@@ -8,6 +8,7 @@ export default function Input({
     , disabled
     , readonly
     , maxlength
+    , list
     , validator
     , panel
     , id
@@ -51,6 +52,7 @@ export default function Input({
             disabled={disabled}
             readOnly={readonly}
             maxLength={maxlength}
+            list={list}
             id={id}
             value={currentValue}
             style={style}
