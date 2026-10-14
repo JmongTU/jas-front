@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 export default function Login() {
     const [id, setId] = useState('');
     const [password, setPassword] = useState('');
+    const [showPasswordYn, setShowPasswordYn] = useState(true);
     const navigate = useNavigate();
     const param = {
         "id": id,
@@ -27,6 +28,10 @@ export default function Login() {
         )
     }
 
+    function showPassword() {
+        setShowPasswordYn(!showPasswordYn);
+    }
+
     return (
         <div>
             <div className="field">
@@ -41,15 +46,14 @@ export default function Login() {
                 <label htmlFor="password">비밀번호</label>
                 <div className="input-wrap">
                     <span className="icon">🔒</span>
-                    <input type="password" value={password}  onChange={(e) => setPassword(e.target.value)}/>
+                    <input type={showPasswordYn ? "password" : "text"} value={password}  onChange={(e) => setPassword(e.target.value)}/>
 
                     <button
                         type="button"
                         className="toggle-pw"
                         aria-label="비밀번호 표시"
-                        onClick={ login }
-                    >
-                    </button>
+                        onClick={ showPassword }
+                    >👁</button>
                 </div>
             </div>
 
