@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import GlobalRouter from '@/js/router.js'
 import storeMenu from '@/js/store/store-menu.js';
-import Login from '@/views/main/Login.jsx'
+import JasMain from '@/views/main/JasMain.jsx'
 import Home from '@/views/main/Home.jsx'
 import Layout from '@/components/main/Layout.jsx'
 import useScript from '@/js/useScript.js'
@@ -17,7 +17,7 @@ function lazyPage(menuUrl) {
 }
 
 export const defaultMenuList = [
-    <Route key="/" path="/" element={<Login/>}/>,
+    <Route key="/" path="/" element={<JasMain/>}/>,
 ];
 
 export const defaultLayoutMenuList = [
