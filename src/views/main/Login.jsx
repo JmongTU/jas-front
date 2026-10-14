@@ -4,11 +4,12 @@ import storeSession from "@/js/store/store-session.js";
 import { useNavigate } from "react-router-dom";
 
 export default function Login() {
-    const [email, setEmail] = useState('');
+    const [id, setId] = useState('');
     const [password, setPassword] = useState('');
+    const [showPasswordYn, setShowPasswordYn] = useState(true);
     const navigate = useNavigate();
     const param = {
-        "email": email,
+        "id": id,
         "password": password
     }
 
@@ -27,16 +28,17 @@ export default function Login() {
         )
     }
 
-    return (
-        <div className="page-login">
-        <div className="form-wrap">
-            <h2 className="mb20">짜스</h2>
+    function showPassword() {
+        setShowPasswordYn(!showPasswordYn);
+    }
 
+    return (
+        <div>
             <div className="field">
-                <label htmlFor="email">이메일</label>
+                <label htmlFor="id">아이디</label>
                 <div className="input-wrap">
-                    <span className="icon">✉</span>
-                    <input type="text" value={email}  onChange={(e) => setEmail(e.target.value)}/>
+                    <span className="icon">👤</span>
+                    <input type="text" value={id}  onChange={(e) => setId(e.target.value)}/>
                 </div>
             </div>
 
@@ -44,31 +46,18 @@ export default function Login() {
                 <label htmlFor="password">비밀번호</label>
                 <div className="input-wrap">
                     <span className="icon">🔒</span>
-                    <input type="password" value={password}  onChange={(e) => setPassword(e.target.value)}/>
+                    <input type={showPasswordYn ? "password" : "text"} value={password}  onChange={(e) => setPassword(e.target.value)}/>
 
                     <button
                         type="button"
                         className="toggle-pw"
                         aria-label="비밀번호 표시"
-                        onClick={ login }
-                    >
-                    </button>
+                        onClick={ showPassword }
+                    >👁</button>
                 </div>
             </div>
 
-            <div className="row">
-                <label className="check">
-                    <input type="checkbox"/> 로그인 유지
-                </label>
-                <a href="#" className="link">비밀번호 찾기</a>
-            </div>
-
             <button onClick={ login } className="btn-primary">로그인</button>
-
-            <div className="divider">또는</div>
-
-            <p className="signup">계정이 없으신가요? <a href="#">회원가입</a></p>
-        </div>
         </div>
     );
 }
