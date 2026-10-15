@@ -4,6 +4,7 @@ import { v4 as uuidv4 } from "uuid";
 
 export default function Grid({ headers = [], apiUrl = '', param = {}, pagination = 0, rowClick = ()=>{}, rowButtons, onSave, onLoad, rowFilter, ref }) {
     const [dataList, setDataList] = useState([]);
+    const [orgData, setOrgData] = useState([]);
     const [page, setPage] = useState(1);
     const totalPage = pagination > 0 ? Math.ceil(dataList.length / pagination) : 1;
     const [checked, setChecked] = useState({});
@@ -32,6 +33,7 @@ export default function Grid({ headers = [], apiUrl = '', param = {}, pagination
                     '_key': uuidv4(),
                 }));
                 setDataList(rows);
+                setOrgData(rows);
                 setPage(1);
                 if (onLoad) onLoad(rows);
             },
@@ -65,17 +67,42 @@ export default function Grid({ headers = [], apiUrl = '', param = {}, pagination
     function changeCell(key, field, value) {
         setDataList((prev) => prev.map((row) => {
             if (row._key !== key) return row;
-            const nextStatus = row._status === "C" ? "C" : "U";
-            return { ...row, [field]: value, _status: nextStatus };
+
+            const next = { ...row, [field]: value };
+            if (row._status === 'C') return next;
+
+            const org = orgData.find((r) => r._key === key);
+            const changed = headers
+                .filter((h) => h.edit)
+                .some((h) => String(next[h.field] ?? '') !== String(org?.[h.field] ?? ''));
+
+            return { ...next, _status: changed ? 'U' : '' };
         }));
     }
 
     function save() {
+        const addRows = dataList.filter((d) => d._status === 'C');
+        const delRows = dataList.filter((d) => d._status === 'D');
+        const updRows = dataList.filter((d) => d._status === 'U');
+        const requiredHeaders = headers.filter((h) => h.edit?.required === true);
+
+        const isEmpty = (v) => v === undefined || v === null || String(v).trim() === '';
+
+        const missing = [...addRows, ...updRows].some((row) =>
+            requiredHeaders.some((h) => isEmpty(row[h.field]))
+        );
+
+        if (missing) {
+            alert("필수값을 입력해주세요.");
+            return false;
+        }
+
         const changes = {
-            addRows: dataList.filter((d) => d._status === 'C'),
-            delRows: dataList.filter((d) => d._status === 'D'),
-            updRows: dataList.filter((d) => d._status === 'U'),
+            "addRows": addRows,
+            "delRows": delRows,
+            "updRows": updRows,
         };
+
         if (onSave) onSave(changes);
     }
 

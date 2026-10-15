@@ -2,17 +2,20 @@ import {useRef, useState} from "react";
 import Grid from '@/components/grid.jsx'
 import { useNavigate } from 'react-router-dom';
 import { Input, FormProvider } from "@/components/InputForm.jsx"
+import apiCall from "@/js/api-call.js";
+import { flushSync } from "react-dom";
 
 export default function CodeManage() {
     const navigate = useNavigate();
     const [gridHeader, setGridHeader] = useState([
-        { title: '코드명', field: 'codeNm', edit: {type: 'text'}, },
-        { title: '코드값', field: 'codeVal', edit: {type: 'text'}, },
+        { title: '코드ID', field: 'codeId', edit: {type: 'text', required: true}, },
+        { title: '코드명', field: 'codeNm', edit: {type: 'text', required: true}, },
+        { title: '코드설명', field: 'codeDc', edit: {type: 'text', required: false}, },
         { title: '생성일자', field: 'crtDt', },
     ]);
     const gridAPIUrl = '/system/code';
     const [param, setParam] = useState({
-        codeVal: "",
+        codeId: "",
         codeNm: "",
     });
     const gridRef = useRef(null);
@@ -22,11 +25,27 @@ export default function CodeManage() {
     }
 
     function save(changes) {
-        console.log(changes)
+        console.log(changes);
+        if(!confirm("저장하시겠습니까?")) {
+            return false;
+        }
+
+        apiCall.post(
+            "/system/code",
+            changes,
+            (res) => {
+                alert("저장에 성공하였습니다.");
+                search();
+            },
+            (err) => {
+                alert("저장에 실패하였습니다.")
+                console.log(err);
+            }
+        )
     }
 
     function reset() {
-        setParam({codeVal: "", codeNm: ""})
+        flushSync(() => setParam({ codeVal: "", codeNm: "" }));
         search();
     }
 
@@ -45,11 +64,11 @@ export default function CodeManage() {
                     <div className="search-row">
                         <div>
                             <label className="search-label">코드명</label>
-                            <Input value={param.codeVal} id="codeVal"/>
+                            <Input value={param.codeNm} id="codeNm"/>
                         </div>
                         <div>
-                            <label className="search-label">코드값</label>
-                            <Input value={param.codeNm} id="codeNm"/>
+                            <label className="search-label">코드ID</label>
+                            <Input value={param.codeId} id="codeId"/>
                         </div>
                     </div>
                 </FormProvider>
