@@ -18,8 +18,21 @@ export default function Login() {
             "/user/login",
             param,
             (res) => {
+                if (res.flag === false) {
+                    alert("로그인에 실패하였습니다.");
+                    return;
+                }
+
+                // 사용자 권한으로 조회 가능한 메뉴만 내려온다 : 홈을 볼 수 없으면 첫 번째 메뉴로 이동
+                const menuList = res.menuList || [];
+                const landing = menuList.find((m) => m.menuUrl === "/main/Home") ?? menuList.find((m) => m.menuUrl);
+                if (!landing) {
+                    alert("조회 가능한 메뉴가 없습니다. 관리자에게 권한을 요청해 주세요.");
+                    return;
+                }
+
                 storeSession.setSession(res);
-                navigate("/main/Home");
+                navigate(landing.menuUrl);
             },
             (err) => {
                 alert("로그인에 실패하였습니다.")

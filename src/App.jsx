@@ -2,7 +2,6 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import GlobalRouter from '@/js/router.js'
 import storeMenu from '@/js/store/store-menu.js';
 import JasMain from '@/views/main/JasMain.jsx'
-import Home from '@/views/main/Home.jsx'
 import Layout from '@/components/main/Layout.jsx'
 import useScript from '@/js/useScript.js'
 import { Suspense, lazy } from 'react';
@@ -44,8 +43,15 @@ export const defaultMenuList = [
     <Route key="/" path="/" element={<JasMain/>}/>,
 ];
 
+// 메뉴 권한과 관계없이 로그인한 모든 사용자가 쓰는 고정 화면 (레이아웃 안에서 표시)
+const MyPage = lazyPage('/main/MyPage');
+
 export const defaultLayoutMenuList = [
-    <Route key="/main/Home" path="/main/Home" element={<Home/>}/>
+    <Route key="/main/MyPage" path="/main/MyPage" element={
+        <Suspense fallback={<div>로딩중…</div>}>
+            <MyPage />
+        </Suspense>
+    }/>
 ];
 
 
@@ -60,6 +66,7 @@ export default function App() {
                 <Routes>
                     {defaultMenuList}
                     <Route element={<Layout />}>
+                        {defaultLayoutMenuList}
                         {
                             menuList.map((item) => {
                                 if (!item.menuUrl) return null;

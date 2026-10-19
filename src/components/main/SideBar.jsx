@@ -1,9 +1,10 @@
 import storeMenu from '@/js/store/store-menu.js'
 import storeSession from '@/js/store/store-session.js'
-import {NavLink} from "react-router-dom";
+import {NavLink, useNavigate} from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 
 export default function SideBar() {
+    const navigate = useNavigate();
     const menuTreeList = storeMenu.getMenuTreeList();
     const userInfo = storeSession.getUseInfo();
     const [userOpen, setUserOpen] = useState(false);
@@ -31,8 +32,11 @@ export default function SideBar() {
         };
     }, [userOpen]);
 
+    // 토큰은 서버에 저장하지 않는 JWT 이므로 브라우저의 로그인 정보를 지우고 로그인 화면으로 이동
     function logout() {
-
+        setUserOpen(false);
+        storeSession.clear();
+        navigate("/", { replace: true });
     }
 
     return (
@@ -50,10 +54,10 @@ export default function SideBar() {
                         <MenuNode key={item.menuId} node={item} />
                     ))
             }
-            <div className="sidebar-foot">
+            <div className="sidebar-foot" ref={footRef}>
                 {userOpen && (
                     <div className="user-popover">
-                        <button className="pop-item" onClick={() => { setUserOpen(false); navigate("/mypage"); }}>
+                        <button className="pop-item" onClick={() => { setUserOpen(false); navigate("/main/MyPage"); }}>
                             <span className="ic">👤</span> 마이페이지
                         </button>
                         <button className="pop-item danger" onClick={logout}>
@@ -64,10 +68,10 @@ export default function SideBar() {
 
                 <div className={"user" + (userOpen ? " active" : "")}
                     onClick={() => setUserOpen((v) => !v)}>
-                    <div className="avatar">{userInfo.userNm.substring(0,1)}</div>
+                    <div className="avatar">{userInfo.userNm?.substring(0,1)}</div>
                     <div>
                         <div className="name">{userInfo.userNm}</div>
-                        <div className="mail">user@example.com</div>
+                        <div className="mail">{userInfo.userId}</div>
                     </div>
                 </div>
             </div>
