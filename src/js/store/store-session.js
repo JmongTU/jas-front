@@ -15,6 +15,7 @@ export default {
 
     setSession: function (object) {
         this.setMenu(object);
+        this.setCode(object);
         store.getState().set("userInfo", object?.userInfo);
         store.getState().set("token", object?.token);
 
@@ -23,6 +24,10 @@ export default {
     setMenu: function (object) {
         store.getState().set("menuList", object?.menuList);
         store.getState().set("menuTreeList", object?.menuTreeList);
+    },
+
+    setCode: function (object) {
+        store.getState().set("codeList", object?.codeList);
     },
 
     getUseInfo: function() {

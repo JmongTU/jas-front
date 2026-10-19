@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Grid from '@/components/grid.jsx'
 import apiCall from "@/js/api-call.js";
+import storeSession from "@/js/store/store-session.js";
 
 const USE_YN_OPTIONS = [
     { value: 'Y', label: '사용' },
@@ -61,6 +62,8 @@ export default function CodeDetail() {
             () => {
                 alert("저장하였습니다.");
                 search();
+                // 하위코드가 바뀌었으므로 Select 옵션용 코드도 다시 받아 둔다
+                apiCall.get("/system/code/session", {}, (res) => storeSession.setCode(res));
             },
             (err) => {
                 alert(err?.message || "저장에 실패하였습니다.");
