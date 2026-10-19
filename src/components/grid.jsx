@@ -149,10 +149,19 @@ export default function Grid({ headers = [], apiUrl = '', param = {}, pagination
                                 <td key={item.field + "-" + data._key} className={item.className}>
                                     {
                                         item.render ? (
-                                            item.render(data)
+                                            // render(row, { changeCell(field, value) }) : 이 행의 다른 칸 값을 바꿀 수 있다
+                                            item.render(data, { changeCell: (field, value) => changeCell(data._key, field, value) })
                                         ) : item.edit !== undefined && item.edit.createOnly && data._status !== 'C' ? (
                                             // edit.createOnly : 신규 행에서만 입력 가능 (PK 컬럼 등)
                                             data[item.field]
+                                        ) : item.edit !== undefined && item.edit.type === 'checkbox' ? (
+                                            // 값은 'Y' / 'N' 으로 저장
+                                            <input
+                                                type="checkbox"
+                                                checked={data[item.field] === 'Y'}
+                                                onClick={(e) => e.stopPropagation()}
+                                                onChange={(e) => changeCell(data._key, item.field, e.target.checked ? 'Y' : 'N')}
+                                            />
                                         ) : item.edit !== undefined && item.edit.type === 'select' ? (
                                             // edit.options : [{ value, label }]
                                             <select
