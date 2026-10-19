@@ -50,7 +50,7 @@ export default function Grid({ headers = [], apiUrl = '', param = {}, pagination
     function addRow() {
         const emptyRow = {};
         headers.filter((h) => h.edit).forEach((h) => {
-            emptyRow[h.field] = "";
+            emptyRow[h.field] = h.edit.default ?? "";
         });
         const row = {'_key': uuidv4(), '_status': 'C', ...emptyRow,}
         setDataList([...dataList, row]);
@@ -150,10 +150,27 @@ export default function Grid({ headers = [], apiUrl = '', param = {}, pagination
                                     {
                                         item.render ? (
                                             item.render(data)
+                                        ) : item.edit !== undefined && item.edit.createOnly && data._status !== 'C' ? (
+                                            // edit.createOnly : 신규 행에서만 입력 가능 (PK 컬럼 등)
+                                            data[item.field]
+                                        ) : item.edit !== undefined && item.edit.type === 'select' ? (
+                                            // edit.options : [{ value, label }]
+                                            <select
+                                                className="grid-input"
+                                                value={data[item.field] ?? ""}
+                                                onClick={(e) => e.stopPropagation()}
+                                                onChange={(e) => changeCell(data._key, item.field, e.target.value)}
+                                            >
+                                                {(item.edit.options ?? []).map((option) => (
+                                                    <option key={option.value} value={option.value}>{option.label}</option>
+                                                ))}
+                                            </select>
                                         ) : item.edit !== undefined ? (
                                             <input
                                                 className="grid-input"
+                                                type={item.edit.type === 'number' ? 'number' : 'text'}
                                                 value={data[item.field] ?? ""}
+                                                onClick={(e) => e.stopPropagation()}
                                                 onChange={(e) => changeCell(data._key, item.field, e.target.value)}
                                             />
                                         ) : (

@@ -8,7 +8,7 @@ import { flushSync } from "react-dom";
 export default function CodeManage() {
     const navigate = useNavigate();
     const [gridHeader, setGridHeader] = useState([
-        { title: '코드ID', field: 'codeId', edit: {type: 'text', required: true}, },
+        { title: '코드ID', field: 'codeId', edit: {type: 'text', required: true, createOnly: true}, },
         { title: '코드명', field: 'codeNm', edit: {type: 'text', required: true}, },
         { title: '코드설명', field: 'codeDc', edit: {type: 'text', required: false}, },
         { title: '생성일자', field: 'crtDt', },
@@ -45,8 +45,14 @@ export default function CodeManage() {
     }
 
     function reset() {
-        flushSync(() => setParam({ codeVal: "", codeNm: "" }));
+        flushSync(() => setParam({ codeId: "", codeNm: "" }));
         search();
+    }
+
+    // 신규 추가 중인(저장 전) 행은 상세로 이동할 수 없다
+    function goDetail(row) {
+        if (row._status === 'C') return;
+        navigate('/system/CodeDetail', { state: { codeId: row.codeId } });
     }
 
     return (
@@ -87,6 +93,7 @@ export default function CodeManage() {
                     apiUrl={gridAPIUrl}
                     param={param}
                     ref={gridRef}
+                    rowClick={goDetail}
                     rowButtons={['C','D','U']}
                     onSave={save}
                 />
