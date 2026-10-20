@@ -445,8 +445,10 @@ th.col-no    { text-align: center; }
 }
 
 /* 부모에 마우스 올리면 하위 펼침 */
-.nav-group:hover .nav-sub { max-height: 500px; }
-.nav-group:hover .nav-parent .arrow { transform: rotate(90deg); }
+/* 바로 아래 단계만 펼친다 (3depth 는 2depth 그룹에 올렸을 때) */
+.nav-group:hover > .nav-sub { max-height: 500px; }
+.nav-group:hover > .nav-parent .arrow { transform: rotate(90deg); }
+.nav-sub .nav-sub { margin-left: 14px; }
 
 /* 하위 항목 (nav-item 을 그대로 재사용하되 크기만 축소) */
 .nav-sub .nav-item {

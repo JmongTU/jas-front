@@ -8,6 +8,8 @@ import { viewPathList } from '@/App.jsx'
 // 메뉴 경로 = 라우트 경로 = src/views 아래 화면 파일 경로 (ex: /system/MenuManage → src/views/system/MenuManage.jsx)
 const MENU_URL_PATTERN = /^(\/[A-Za-z0-9_-]+)+$/;
 const viewPathSet = new Set(viewPathList);
+// 메뉴 최대 깊이 (1depth → 2depth → 3depth, 서버 MenuService.MAX_MENU_LVL 과 같음)
+const MAX_MENU_LVL = 3;
 const ICON_LIST = ['home', 'dashboard', 'project', 'todo', 'calendar', 'config', 'chat'];
 const EMPTY_FORM = {
     menuId: '',
@@ -146,11 +148,27 @@ export default function MenuManage() {
         apiCall.put('/system/menu/ord', { menuId: row.menuId, direction }, reload, onFail);
     }
 
-    // 상위 메뉴 선택지 : 1depth 메뉴만 (메뉴는 2depth 까지)
-    //   하위 메뉴를 가진 메뉴는 다른 메뉴 아래로 옮길 수 없으므로 수정 시 선택을 잠근다
+    // 상위 메뉴 선택지 (메뉴는 3depth 까지)
+    //   - 자기 자신과 자기 하위 메뉴는 제외 (순환 방지)
+    //   - 옮긴 뒤 가장 깊은 하위 메뉴가 3depth 를 넘는 위치는 제외
+    //   menuList 는 Grid 가 트리 순서로 정렬한 목록이라 부모가 항상 먼저 나온다
+    const subtreeIds = new Set(form?.menuId ? [form.menuId] : []);
+    let subtreeHeight = 0;
+    if (form?.menuId) {
+        const base = menuList.find((m) => m.menuId === form.menuId)?.menuLvl ?? 1;
+        menuList.forEach((m) => {
+            if (subtreeIds.has(m.upperMenuId)) {
+                subtreeIds.add(m.menuId);
+                subtreeHeight = Math.max(subtreeHeight, m.menuLvl - base);
+            }
+        });
+    }
     const upperMenuOptions = menuList
-        .filter((m) => m.menuLvl === 1 && m.menuId !== form?.menuId)
-        .map((m) => ({ value: m.menuId, label: m.menuNm }));
+        .filter((m) => !subtreeIds.has(m.menuId) && m.menuLvl + 1 + subtreeHeight <= MAX_MENU_LVL)
+        .map((m) => ({
+            value: m.menuId,
+            label: '   '.repeat(m.menuLvl - 1) + (m.menuLvl > 1 ? '└ ' : '') + m.menuNm,
+        }));
 
     // 메뉴 경로 자동완성 : 아직 메뉴에 연결되지 않은 화면 파일
     const usedUrls = new Set(menuList
@@ -189,8 +207,7 @@ export default function MenuManage() {
                                     <label className="search-label">상위 메뉴</label>
                                     <Select id="upperMenuId"
                                             placeholder="상위 메뉴 없음 (1depth)"
-                                            options={upperMenuOptions} onChange={changeUpperMenu}
-                                            disabled={!!menuList.find((m) => m.menuId === form.menuId)?._hasChild}/>
+                                            options={upperMenuOptions} onChange={changeUpperMenu}/>
                                 </div>
                                 <div className="menu-form-field wide">
                                     <label className="search-label">메뉴 경로</label>
