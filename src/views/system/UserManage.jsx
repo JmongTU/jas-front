@@ -74,22 +74,24 @@ export default function UserManage() {
                 </div>
 
                 {/* ───────── 검색조건 영역 ───────── */}
-                <FormProvider data={param} setData={setParam} className="board-search">
-                    <div className="search-row">
-                        <div>
-                            <label className="search-label">사용자ID</label>
-                            <Input value={param.userId} id="userId"/>
+                <div className="board-search">
+                    <FormProvider data={param} setData={setParam}>
+                        <div className="search-row">
+                            <div>
+                                <label className="search-label">사용자ID</label>
+                                <Input value={param.userId} id="userId"/>
+                            </div>
+                            <div>
+                                <label className="search-label">사용자명</label>
+                                <Input value={param.userNm} id="userNm"/>
+                            </div>
+                            <div>
+                                <label className="search-label">권한</label>
+                                <Select id="authId" options={authOptions} placeholder="전체"/>
+                            </div>
                         </div>
-                        <div>
-                            <label className="search-label">사용자명</label>
-                            <Input value={param.userNm} id="userNm"/>
-                        </div>
-                        <div>
-                            <label className="search-label">권한</label>
-                            <Select id="authId" options={authOptions} placeholder="전체"/>
-                        </div>
-                    </div>
-                </FormProvider>
+                    </FormProvider>
+                </div>
 
                 {/* ───────── 버튼 영역 ───────── */}
                 <div className="board-buttons">

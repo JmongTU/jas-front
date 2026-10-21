@@ -66,18 +66,20 @@ export default function CodeManage() {
                 </div>
 
                 {/* ───────── 검색조건 영역 ───────── */}
-                <FormProvider data={param} setData={setParam} className="board-search">
-                    <div className="search-row">
-                        <div>
-                            <label className="search-label">코드명</label>
-                            <Input value={param.codeNm} id="codeNm"/>
+                <div className="board-search">
+                    <FormProvider data={param} setData={setParam}>
+                        <div className="search-row">
+                            <div>
+                                <label className="search-label">코드명</label>
+                                <Input value={param.codeNm} id="codeNm"/>
+                            </div>
+                            <div>
+                                <label className="search-label">코드ID</label>
+                                <Input value={param.codeId} id="codeId"/>
+                            </div>
                         </div>
-                        <div>
-                            <label className="search-label">코드ID</label>
-                            <Input value={param.codeId} id="codeId"/>
-                        </div>
-                    </div>
-                </FormProvider>
+                    </FormProvider>
+                </div>
 
                 {/* ───────── 버튼 영역 ───────── */}
                 <div className="board-buttons">
