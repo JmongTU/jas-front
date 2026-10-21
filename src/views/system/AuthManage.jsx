@@ -67,18 +67,20 @@ export default function AuthManage() {
                 </div>
 
                 {/* ───────── 검색조건 영역 ───────── */}
-                <FormProvider data={param} setData={setParam} className="board-search">
-                    <div className="search-row">
-                        <div>
-                            <label className="search-label">권한ID</label>
-                            <Input value={param.authId} id="authId"/>
+                <div className="board-search">
+                    <FormProvider data={param} setData={setParam}>
+                        <div className="search-row">
+                            <div>
+                                <label className="search-label">권한ID</label>
+                                <Input value={param.authId} id="authId"/>
+                            </div>
+                            <div>
+                                <label className="search-label">권한명</label>
+                                <Input value={param.authNm} id="authNm"/>
+                            </div>
                         </div>
-                        <div>
-                            <label className="search-label">권한명</label>
-                            <Input value={param.authNm} id="authNm"/>
-                        </div>
-                    </div>
-                </FormProvider>
+                    </FormProvider>
+                </div>
 
                 {/* ───────── 버튼 영역 ───────── */}
                 <div className="board-buttons">
