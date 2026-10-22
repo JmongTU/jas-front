@@ -460,8 +460,10 @@ button[class*="btn-"]:disabled { opacity: .4; cursor: not-allowed; }
 }
 
 /* 부모에 마우스 올리면 하위 펼침 */
-.nav-group:hover .nav-sub { max-height: 500px; }
-.nav-group:hover .nav-parent .arrow { transform: rotate(90deg); }
+/* 바로 아래 단계만 펼친다 (3depth 는 2depth 그룹에 올렸을 때) */
+.nav-group:hover > .nav-sub { max-height: 500px; }
+.nav-group:hover > .nav-parent .arrow { transform: rotate(90deg); }
+.nav-sub .nav-sub { margin-left: 14px; }
 
 /* 하위 항목 (nav-item 을 그대로 재사용하되 크기만 축소) */
 .nav-sub .nav-item {
@@ -770,6 +772,29 @@ button[class*="btn-"]:disabled { opacity: .4; cursor: not-allowed; }
 .col-check { width: 44px; text-align: center; }
 .col-check input { width: 16px; height: 16px; accent-color: var(--green-500); cursor: pointer; }
 
+/* 트리 그리드 (Grid tree 옵션) */
+.grid-tree-cell { display: inline-flex; align-items: center; }
+.grid-tree-line { color: var(--ink-3); margin-right: 6px; }
+.grid-tree-toggle {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 22px; height: 22px; margin-right: 6px; padding: 0;
+    border: none; background: none;
+}
+/* 접기/펼치기 버튼 : 테두리 박스 + 굵은 꺾쇠(펼침 ▼ / 접힘 ▶) */
+button.grid-tree-toggle {
+    border: 1px solid #cfcfc7; border-radius: 6px;
+    background: #fff; color: var(--ink); cursor: pointer;
+    transition: background .12s, border-color .12s, color .12s;
+}
+button.grid-tree-toggle::before {
+    content: ""; width: 7px; height: 7px;
+    border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform .15s;
+}
+button.grid-tree-toggle[aria-expanded="false"]::before { transform: translateX(-1px) rotate(-45deg); }
+button.grid-tree-toggle:hover { background: var(--green-50); border-color: var(--green-500); color: var(--green-600); }
+
 
 /* ═══════════════ 메뉴 관리 ═══════════════ */
 .menu-form-panel { background: var(--green-50); margin-bottom: 16px; }
@@ -797,27 +822,6 @@ button[class*="btn-"]:disabled { opacity: .4; cursor: not-allowed; }
 .menu-list-title strong { font-size: 15px; font-weight: 600; }
 .menu-list-title span   { font-size: 13px; color: var(--ink-3); }
 
-.menu-tree-nm   { display: inline-flex; align-items: center; }
-.menu-tree-line { color: var(--ink-3); margin-right: 6px; }
-.menu-tree-toggle {
-    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-    width: 22px; height: 22px; margin-right: 6px; padding: 0;
-    border: none; background: none;
-}
-/* 접기/펼치기 버튼 : 테두리 박스 + 굵은 꺾쇠(펼침 ▼ / 접힘 ▶) */
-button.menu-tree-toggle {
-    border: 1px solid #cfcfc7; border-radius: 6px;
-    background: #fff; color: var(--ink); cursor: pointer;
-    transition: background .12s, border-color .12s, color .12s;
-}
-button.menu-tree-toggle::before {
-    content: ""; width: 7px; height: 7px;
-    border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
-    transform: translateY(-2px) rotate(45deg);
-    transition: transform .15s;
-}
-button.menu-tree-toggle[aria-expanded="false"]::before { transform: translateX(-1px) rotate(-45deg); }
-button.menu-tree-toggle:hover { background: var(--green-50); border-color: var(--green-500); color: var(--green-600); }
 .menu-off       { color: var(--ink-3); }
 
 .col-menu-actions { width: 1%; white-space: nowrap; }
