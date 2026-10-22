@@ -1,7 +1,7 @@
 import {useRef, useState} from "react";
 import Grid from '@/components/grid.jsx'
 import { useNavigate } from 'react-router-dom';
-import { Input, FormProvider } from "@/components/InputForm.jsx"
+import { Button, Input, FormProvider } from "@/components/InputForm.jsx"
 import apiCall from "@/js/api-call.js";
 import { flushSync } from "react-dom";
 
@@ -84,8 +84,8 @@ export default function CodeManage() {
                 {/* ───────── 버튼 영역 ───────── */}
                 <div className="board-buttons">
                     <div className="btn-right">
-                        <button className="btn-search" onClick={search}>🔍 검색</button>
-                        <button className="btn-reset" onClick={reset}>초기화</button>
+                        <Button variant="search" validate={['R']} onClick={search}>🔍 검색</Button>
+                        <Button variant="reset" validate={['R']} onClick={reset}>초기화</Button>
                     </div>
                 </div>
 

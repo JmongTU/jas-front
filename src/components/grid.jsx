@@ -1,6 +1,8 @@
 import { useEffect, useState, useImperativeHandle } from "react";
 import apiCall from "@/js/api-call.js";
 import { v4 as uuidv4 } from "uuid";
+import Button from "@/components/form/Button.jsx";
+import storeMenu from "@/js/store/store-menu.js";
 
 export default function Grid({ headers = [], apiUrl = '', param = {}, pagination = 0, rowClick = ()=>{}, rowButtons, onSave, onLoad, rowFilter, ref }) {
     const [dataList, setDataList] = useState([]);
@@ -86,6 +88,13 @@ export default function Grid({ headers = [], apiUrl = '', param = {}, pagination
         const updRows = dataList.filter((d) => d._status === 'U');
         const requiredHeaders = headers.filter((h) => h.edit?.required === true);
 
+        // 변경한 행 종류에 맞는 권한 확인 : 추가=C, 수정=U, 삭제=D (칸 입력은 막지 않으므로 저장할 때 막는다)
+        const needAuth = [addRows.length && 'C', updRows.length && 'U', delRows.length && 'D'].filter(Boolean);
+        if (needAuth.length > 0 && !storeMenu.hasAuth(needAuth)) {
+            alert("권한이 없습니다.");
+            return false;
+        }
+
         const isEmpty = (v) => v === undefined || v === null || String(v).trim() === '';
 
         const missing = [...addRows, ...updRows].some((row) =>
@@ -111,9 +120,9 @@ export default function Grid({ headers = [], apiUrl = '', param = {}, pagination
             {rowButtons && (
                 <div className="board-buttons">
                     <div className="btn-right">
-                        {rowButtons[0] === 'C' && ( <button className="btn-search sm" onClick={addRow}>추가</button> )}
-                        {rowButtons[1] === 'D' && ( <button className="btn-danger sm" onClick={delRow}>삭제</button> )}
-                        {rowButtons[2] === 'U' && ( <button className="btn-reset sm" onClick={save}>저장</button> )}
+                        {rowButtons[0] === 'C' && ( <Button variant="search" size="sm" validate={['C']} onClick={addRow}>추가</Button> )}
+                        {rowButtons[1] === 'D' && ( <Button variant="danger" size="sm" validate={['D']} onClick={delRow}>삭제</Button> )}
+                        {rowButtons[2] === 'U' && ( <Button variant="reset" size="sm" onClick={save}>저장</Button> )}
                     </div>
                 </div>
             )}

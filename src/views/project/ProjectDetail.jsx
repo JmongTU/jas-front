@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Grid from '@/components/grid.jsx'
 import apiCall from "@/js/api-call.js";
-import { Input, Select, Textarea, FormProvider } from "@/components/InputForm.jsx"
+import { Button, Input, Select, Textarea, FormProvider } from "@/components/InputForm.jsx"
 
 const STATUS_CODE = "PROJECT_STATUS";   // 코드관리의 메인코드 ID (로그인 시 받아 둔 코드 사용)
 
@@ -185,9 +185,9 @@ export default function ProjectDetail() {
                 {/* 버튼 */}
                 <div className="board-buttons">
                     <div className="btn-right">
-                        <button className="btn-reset" onClick={goSave}>{isNew ? "등록" : "저장"}</button>
-                        {!isNew && <button className="btn-delete" onClick={goDelete}>삭제</button>}
-                        <button className="btn-reset" onClick={goList}>목록</button>
+                        <Button variant="reset" validate={isNew ? ['C'] : ['U']} onClick={goSave}>{isNew ? "등록" : "저장"}</Button>
+                        {!isNew && <Button variant="delete" validate={['D']} onClick={goDelete}>삭제</Button>}
+                        <Button variant="reset" onClick={goList}>목록</Button>
                     </div>
                 </div>
 

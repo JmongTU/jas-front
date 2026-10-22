@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import Grid from '@/components/grid.jsx'
-import { Input, Select, FormProvider } from "@/components/InputForm.jsx"
+import { Button, Input, Select, FormProvider } from "@/components/InputForm.jsx"
 import storeCode from "@/js/store/store-code.js"
 
 const STATUS_CODE = "PROJECT_STATUS";   // 코드관리의 메인코드 ID (로그인 시 받아 둔 코드 사용)
@@ -68,8 +68,8 @@ export default function ProjectManage() {
                 {/* ───────── 버튼 영역 ───────── */}
                 <div className="board-buttons">
                     <div className="btn-right">
-                        <button className="btn-search" onClick={search}>🔍 검색</button>
-                        <button className="btn-reset" onClick={reset}>초기화</button>
+                        <Button variant="search" validate={['R']} onClick={search}>🔍 검색</Button>
+                        <Button variant="reset" validate={['R']} onClick={reset}>초기화</Button>
                     </div>
                 </div>
 
@@ -87,7 +87,7 @@ export default function ProjectManage() {
                     <div className="btn-left">
                     </div>
                     <div className="btn-right">
-                        <button className="btn-write" onClick={goCreate}>＋ 프로젝트 등록</button>
+                        <Button variant="write" validate={['C']} onClick={goCreate}>＋ 프로젝트 등록</Button>
                     </div>
                 </div>
             </div>

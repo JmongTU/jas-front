@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import apiCall from "@/js/api-call.js";
 import storeSession from "@/js/store/store-session.js";
-import { Input, FormProvider } from "@/components/InputForm.jsx"
+import { Button, Input, FormProvider } from "@/components/InputForm.jsx"
 
 const EMPTY_PASSWORD = {
     currentPassword: "",
@@ -110,7 +110,7 @@ export default function MyPage() {
 
                 <div className="board-buttons">
                     <div className="btn-right">
-                        <button className="btn-search" onClick={saveInfo}>정보 저장</button>
+                        <Button variant="search" onClick={saveInfo}>정보 저장</Button>
                     </div>
                 </div>
 
@@ -146,7 +146,7 @@ export default function MyPage() {
 
                 <div className="board-buttons">
                     <div className="btn-right">
-                        <button className="btn-search" onClick={savePassword}>비밀번호 변경</button>
+                        <Button variant="search" onClick={savePassword}>비밀번호 변경</Button>
                     </div>
                 </div>
             </div>

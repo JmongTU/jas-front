@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import apiCall from "@/js/api-call.js";
-import { Input, FormProvider, Textarea } from "@/components/InputForm.jsx"
+import { Button, Input, FormProvider, Textarea } from "@/components/InputForm.jsx"
 
 export default function BoardDetail() {
     const location = useLocation();
@@ -80,14 +80,14 @@ export default function BoardDetail() {
                         <div className="form-row">
                             <div className="form-label">분류</div>
                             <div className="form-value">
-                                <Input value={data.car} id="car" />
+                                <Input value={data.car} id="car" panel="board" required />
                             </div>
                         </div>
 
                         <div className="form-row">
                             <div className="form-label">제목</div>
                             <div className="form-value">
-                                <Input value={data.title} id="title" />
+                                <Input value={data.title} id="title" panel="board" required />
                             </div>
                         </div>
 
@@ -118,9 +118,9 @@ export default function BoardDetail() {
                 {/* 버튼 */}
                 <div className="board-buttons">
                     <div className="btn-right">
-                        <button className="btn-reset" onClick={goSave}>수정</button>
-                        <button className="btn-delete" onClick={goDelete}>삭제</button>
-                        <button className="btn-reset" onClick={goList}>목록</button>
+                        <Button variant="reset" panel="board" onClick={goSave}>수정</Button>
+                        <Button variant="delete" onClick={goDelete}>삭제</Button>
+                        <Button variant="reset" onClick={goList}>목록</Button>
                     </div>
                 </div>
             </div>

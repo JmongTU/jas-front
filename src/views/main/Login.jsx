@@ -2,6 +2,7 @@ import { useState } from 'react';
 import apiCall from '@/js/api-call.js'
 import storeSession from "@/js/store/store-session.js";
 import { useNavigate } from "react-router-dom";
+import { Button } from "@/components/InputForm.jsx"
 
 export default function Login() {
     const [id, setId] = useState('');
@@ -70,7 +71,7 @@ export default function Login() {
                 </div>
             </div>
 
-            <button onClick={ login } className="btn-primary">로그인</button>
+            <Button variant="primary" onClick={ login }>로그인</Button>
         </div>
     );
 }

@@ -1,6 +1,6 @@
 import { useForm } from "@/components/form/FormContext";
+import { useRequired } from "@/components/form/validation.js";
 import DatePicker from "react-datepicker";
-import { useState } from "react";
 
 function toDate(str) {
     if (!str) return null;
@@ -33,8 +33,10 @@ export default function DateInput({
     const fieldKey = id;
     const rawValue = (form?.data && fieldKey) ? form.data[fieldKey] : value ?? "";
     const selectedDate = toDate(rawValue);
+    const { invalid, clearInvalid } = useRequired({ panel, required, id, value: rawValue });
 
     const handleChange = (date) => {
+        clearInvalid();
         const str = toStr(date);
 
         if (setData) {
@@ -56,7 +58,7 @@ export default function DateInput({
 
     return (
         <DatePicker
-            className={className}
+            className={[className, invalid && "form-invalid"].filter(Boolean).join(" ") || undefined}
             id={id}
             disabled={disabled}
             readOnly={readonly}

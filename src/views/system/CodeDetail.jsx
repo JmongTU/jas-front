@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Grid from '@/components/grid.jsx'
+import { Button } from "@/components/InputForm.jsx"
 import apiCall from "@/js/api-call.js";
 import storeSession from "@/js/store/store-session.js";
 
@@ -123,7 +124,7 @@ export default function CodeDetail() {
                 {/* ───────── 버튼 영역 ───────── */}
                 <div className="board-buttons">
                     <div className="btn-right mt15">
-                        <button className="btn-reset" onClick={goList}>목록</button>
+                        <Button variant="reset" onClick={goList}>목록</Button>
                     </div>
                 </div>
             </div>

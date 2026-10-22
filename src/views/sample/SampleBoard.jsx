@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import Grid from '@/components/grid.jsx'
 import { useNavigate } from 'react-router-dom';
+import { Button } from "@/components/InputForm.jsx"
 
 export default function SampleBoard() {
     const navigate = useNavigate();
@@ -71,8 +72,8 @@ export default function SampleBoard() {
                 {/* ───────── 버튼 영역 ───────── */}
                 <div className="board-buttons">
                     <div className="btn-right">
-                        <button className="btn-search" onClick={search}>🔍 검색</button>
-                        <button className="btn-reset" onClick={reset}>초기화</button>
+                        <Button variant="search" onClick={search}>🔍 검색</Button>
+                        <Button variant="reset" onClick={reset}>초기화</Button>
                     </div>
                 </div>
 
@@ -90,7 +91,7 @@ export default function SampleBoard() {
                     <div className="btn-left">
                     </div>
                     <div className="btn-right">
-                        <button className="btn-write" onClick={goWrite}>＋ 글쓰기</button>
+                        <Button variant="write" onClick={goWrite}>＋ 글쓰기</Button>
                     </div>
                 </div>
             </div>

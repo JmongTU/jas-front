@@ -425,6 +425,9 @@ th.col-no    { text-align: center; }
 }
 .pg-btn:disabled { opacity: .4; cursor: not-allowed; }
 
+/* 공통 Button 의 비활성화 (validate 권한이 없을 때 등) */
+button[class*="btn-"]:disabled { opacity: .4; cursor: not-allowed; }
+
 /* ───────── 반응형 ───────── */
 @media (max-width: 720px) {
     .col-author, .col-views { display: none; }
@@ -559,6 +562,13 @@ th.col-no    { text-align: center; }
     box-shadow: 0 0 0 3px rgba(151, 196, 89, 0.18);
 }
 .form-input[readonly] { background: #fafaf8; cursor: default; }
+
+/* 필수값 검사(validatePanel)에서 비어 있던 칸 : 값을 입력하면 사라진다 */
+.form-invalid,
+.form-invalid:focus {
+    border-color: #e0786a;
+    background: #fff8f7;
+}
 
 /* 내용 textarea */
 .form-row-textarea { align-items: stretch; }

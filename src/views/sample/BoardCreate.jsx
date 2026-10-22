@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import apiCall from "@/js/api-call.js";
-import { Textarea, Input, DatePicker, FormProvider } from "@/components/InputForm.jsx"
+import { Button, Textarea, Input, DatePicker, FormProvider } from "@/components/InputForm.jsx"
 
 export default function BoardCreate() {
     const navigate = useNavigate();
@@ -52,35 +52,35 @@ export default function BoardCreate() {
                         <div className="form-row">
                             <div className="form-label">분류</div>
                             <div className="form-value">
-                                <Input value={data.car} id="car" />
+                                <Input value={data.car} id="car" panel="board" required />
                             </div>
                         </div>
 
                         <div className="form-row">
                             <div className="form-label">제목</div>
                             <div className="form-value">
-                                <Input value={data.title} id="title" />
+                                <Input value={data.title} id="title" panel="board" required />
                             </div>
                         </div>
 
                         <div className="form-row">
                             <div className="form-label">작성자</div>
                             <div className="form-value">
-                                <Input value={data.author} id="author" />
+                                <Input value={data.author} id="author" panel="board" required />
                             </div>
                         </div>
 
                         <div className="form-row">
                             <div className="form-label">작성일</div>
                             <div className="form-value">
-                                <DatePicker value={data.date} id="date"/>
+                                <DatePicker value={data.date} id="date" panel="board" required/>
                             </div>
                         </div>
 
                         <div className="form-row">
                             <div className="form-label">조회수</div>
                             <div className="form-value">
-                                <Input id="views" value={data.views} type="number"/>
+                                <Input id="views" value={data.views} type="number" panel="board" required/>
                             </div>
                         </div>
 
@@ -96,8 +96,8 @@ export default function BoardCreate() {
                 {/* 버튼 */}
                 <div className="board-buttons">
                     <div className="btn-right">
-                        <button className="btn-reset" onClick={goSave}>저장</button>
-                        <button className="btn-reset" onClick={goList}>목록</button>
+                        <Button variant="reset" panel="board" onClick={goSave}>저장</Button>
+                        <Button variant="reset" onClick={goList}>목록</Button>
                     </div>
                 </div>
             </div>

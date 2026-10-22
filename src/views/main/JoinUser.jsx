@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import apiCall from '@/js/api-call.js'
+import { Button } from "@/components/InputForm.jsx"
 
 export default function JoinUser( { changeFlag } ) {
     const [id, setId] = useState('');
@@ -88,7 +89,7 @@ export default function JoinUser( { changeFlag } ) {
                 </div>
             </div>
 
-            <button onClick={ join } className="btn-primary">회원가입</button>
+            <Button variant="primary" onClick={ join }>회원가입</Button>
         </div>
     );
 }
