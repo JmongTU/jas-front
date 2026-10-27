@@ -1,11 +1,13 @@
 import storeMenu from '@/js/store/store-menu.js'
 import storeSession from '@/js/store/store-session.js'
-import {NavLink, useNavigate} from "react-router-dom";
+import { landingPath } from '@/js/default-menu.js'
+import {NavLink, useLocation, useNavigate} from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 
 export default function SideBar() {
     const navigate = useNavigate();
     const menuTreeList = storeMenu.getMenuTreeList();
+    const homePath = landingPath(storeMenu.getMenuList());
     const userInfo = storeSession.getUseInfo();
     const [userOpen, setUserOpen] = useState(false);
     const footRef = useRef(null);
@@ -41,19 +43,22 @@ export default function SideBar() {
 
     return (
         <aside className="sidebar">
-            <div className="logo">
+            {/* 로고 : 홈으로 (홈 권한이 없으면 첫 화면) */}
+            <NavLink to={homePath} className="logo" aria-label="홈으로">
                 <span className="mark"><img src="/favicon.svg" alt="" className="img"/></span>
                 <span>짜스</span>
-            </div>
+            </NavLink>
 
-            <div className="nav-label">메뉴</div>
-            {
-                menuTreeList
-                    .filter((item) => item.leftMenuYn === 'Y')
-                    .map((item) => (
-                        <MenuNode key={item.menuId} node={item} />
-                    ))
-            }
+            <div className="nav-scroll">
+                <div className="nav-label">메뉴</div>
+                {
+                    menuTreeList
+                        .filter((item) => item.leftMenuYn === 'Y')
+                        .map((item) => (
+                            <MenuNode key={item.menuId} node={item} />
+                        ))
+                }
+            </div>
             <div className="sidebar-foot" ref={footRef}>
                 {userOpen && (
                     <div className="user-popover">
@@ -68,7 +73,7 @@ export default function SideBar() {
 
                 <div className={"user" + (userOpen ? " active" : "")}
                     onClick={() => setUserOpen((v) => !v)}>
-                    <div className="avatar">{userInfo.userNm?.substring(0,1)}</div>
+                    <div className="avatar">{(userInfo.userNm || "").substring(0,1)}</div>
                     <div>
                         <div className="name">{userInfo.userNm}</div>
                         <div className="mail">{userInfo.userId}</div>
@@ -79,7 +84,14 @@ export default function SideBar() {
     );
 }
 
+/* 이 메뉴나 그 아래(메뉴에 안 보이는 상세 화면 포함)에 지금 경로가 있는지 */
+function containsPath(node, pathname) {
+    return node.menuUrl === pathname || (node.childrows || []).some((child) => containsPath(child, pathname));
+}
+
 function MenuNode({ node }) {
+    const { pathname } = useLocation();
+    const [toggle, setToggle] = useState({ path: null, open: false });
     const children = (node.childrows || []).filter((c) => c.leftMenuYn === 'Y');
     const hasChildren = children.length > 0;
 
@@ -95,10 +107,17 @@ function MenuNode({ node }) {
     }
 
     if (hasChildren) {
+        // 지금 화면이 이 그룹 안이면 펼쳐 둔다 (마우스를 치워도 접히지 않게). 부모를 누르면 접기 / 펼치기
+        // 직접 접고 펼친 상태는 그 화면에서만 유지하고, 다른 화면으로 가면 다시 현재 위치 기준으로 정한다
+        const activeInside = containsPath(node, pathname);
+        const open = toggle.path === pathname ? toggle.open : activeInside;
         return (
-            <div className="nav-group">
-                <div className="nav-item nav-parent">
+            <div className={"nav-group" + (open ? " open" : "") + (activeInside ? " active-inside" : "")}>
+                <div className="nav-item nav-parent" role="button" tabIndex={0} aria-expanded={open}
+                     onClick={() => setToggle({ path: pathname, open: !open })}
+                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setToggle({ path: pathname, open: !open }))}>
                     <span className={`ic ic-${node.icon}`}></span> {node.menuNm}
+                    <span className="arrow">›</span>
                 </div>
                 <div className="nav-sub">
                     {children.map((child) => (
