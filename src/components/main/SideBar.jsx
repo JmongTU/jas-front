@@ -1,5 +1,6 @@
 import storeMenu from '@/js/store/store-menu.js'
 import storeSession from '@/js/store/store-session.js'
+import storeChat from '@/js/store/store-chat.js'
 import { landingPath } from '@/js/default-menu.js'
 import {NavLink, useLocation, useNavigate} from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
@@ -92,17 +93,21 @@ function containsPath(node, pathname) {
 function MenuNode({ node }) {
     const { pathname } = useLocation();
     const [toggle, setToggle] = useState({ path: null, open: false });
+    const chatPath = storeChat((state) => state.path);
     const children = (node.childrows || []).filter((c) => c.leftMenuYn === 'Y');
     const hasChildren = children.length > 0;
 
     if (node.menuUrl && !hasChildren) {
         return (
-            <NavLink
-                to={node.menuUrl}
-                className={({ isActive }) => "nav-item" + (isActive ? " active" : "")}
-            >
-                <span className={`ic ic-${node.icon}`}></span> {node.menuNm}
-            </NavLink>
+            <>
+                <NavLink
+                    to={node.menuUrl}
+                    className={({ isActive }) => "nav-item" + (isActive ? " active" : "")}
+                >
+                    <span className={`ic ic-${node.icon}`}></span> {node.menuNm}
+                </NavLink>
+                {node.menuUrl === chatPath && <ChatChannelNav />}
+            </>
         );
     }
 
@@ -129,4 +134,49 @@ function MenuNode({ node }) {
     }
 
     return null;
+}
+/* 채팅 화면에서 채팅 메뉴 아래에 채널 목록 펼침 (미읽음 배지 포함) */
+function ChatChannelNav() {
+    const channels = storeChat((state) => state.channels);
+    const activeId = storeChat((state) => state.activeId);
+    const connected = storeChat((state) => state.connected);
+    const select = storeChat((state) => state.select);
+
+    if (channels.length === 0) return null;
+
+    const groups = [
+        ["채널", channels.filter((c) => c.channelSe !== "DM")],
+        ["다이렉트 메시지", channels.filter((c) => c.channelSe === "DM")],
+    ];
+
+    return (
+        <nav className="nav-sub open" aria-label="채팅 채널">
+            {groups.filter(([, list]) => list.length > 0).map(([label, list]) => (
+                <div key={label}>
+                    <div className="nav-sub-label">{label}</div>
+                    {list.map((channel) => {
+                        const active = channel.channelId === activeId;
+                        const unread = !active && channel.unreadCnt > 0;
+                        return (
+                            <button
+                                key={channel.channelId}
+                                type="button"
+                                className={"nav-item nav-channel" + (active ? " active" : "") + (unread ? " unread" : "")}
+                                aria-current={active ? "page" : undefined}
+                                onClick={() => select?.(channel.channelId)}
+                            >
+                                <span className="name">{channel.channelSe === "DM" ? "@" : "#"} {channel.channelNm}</span>
+                                {unread && (
+                                    <span className="nav-badge" aria-label={`읽지 않은 메시지 ${channel.unreadCnt}건`}>
+                                        {channel.unreadCnt > 99 ? "99+" : channel.unreadCnt}
+                                    </span>
+                                )}
+                            </button>
+                        );
+                    })}
+                </div>
+            ))}
+            {!connected && <div className="nav-sub-label">실시간 연결 중…</div>}
+        </nav>
+    );
 }
