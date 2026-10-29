@@ -141,7 +141,8 @@ body {
 .ic-project::before   { content: "📁"; }
 .ic-todo::before      { content: "✅"; }
 .ic-calendar::before  { content: "📅"; }
-.ic-config::before  { content: "⚙️"; }
+.ic-config::before    { content: "⚙️"; }
 .ic-chat::before      { content: "💬"; }
+.ic-erd::before       { content: "🗃️"; }
 
 a {text-decoration: none;}
