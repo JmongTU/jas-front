@@ -37,6 +37,7 @@ export function createColumn(patch = {}) {
         nn: false,
         uq: false,
         ai: false,
+        fk: false,          // 관계선을 이을 때 자식 테이블에 자동으로 만들어진 FK 컬럼
         defaultValue: '',
         ...patch,
     };

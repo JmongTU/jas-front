@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { Handle, Position } from "@xyflow/react";
 import { useErd } from "@/components/erd/ErdContext.jsx";
 
 // 입력창/버튼에 nodrag 를 붙여야 입력하려고 클릭해도 테이블이 끌려가지 않는다
@@ -7,6 +8,10 @@ function TableNode({ id, data, selected }) {
 
     return (
         <div className={"erd-table" + (selected ? " selected" : "")}>
+            {/* 관계선 연결점 : 여기서 다른 테이블로 끌면 이 테이블이 부모, 놓은 테이블이 자식이 된다 */}
+            <Handle type="source" position={Position.Left} id="l" className="erd-handle" title="끌어서 다른 테이블과 관계 연결" />
+            <Handle type="source" position={Position.Right} id="r" className="erd-handle" title="끌어서 다른 테이블과 관계 연결" />
+
             <div className="erd-table-head">
                 <input
                     className="nodrag nopan erd-in erd-table-name"
@@ -36,36 +41,42 @@ function TableNode({ id, data, selected }) {
             </div>
 
             {data.columns.map((col) => (
-                <div key={col.id} className={"erd-col" + (col.pk ? " is-pk" : "")}>
+                <div key={col.id} className={"erd-col" + (col.pk ? " is-pk" : "") + (col.fk ? " is-fk" : "")}>
                     <span className="c-chk">
-                        <input type="checkbox" className="nodrag nopan" checked={col.pk}
+                        <input type="checkbox" className="nodrag nopan" checked={col.pk} disabled={col.fk}
+                               title={col.fk ? "관계(FK)로 만들어진 컬럼은 관계 속성에서 정해집니다" : undefined}
                                onChange={(e) => updateColumn(id, col.id, { pk: e.target.checked }, 'pk')} />
                     </span>
                     <input className="nodrag nopan erd-in c-name" value={col.physicalName} placeholder="column_name"
                            onChange={(e) => updateColumn(id, col.id, { physicalName: e.target.value }, 'physicalName')} />
                     <input className="nodrag nopan erd-in c-logical" value={col.logicalName} placeholder="논리명"
                            onChange={(e) => updateColumn(id, col.id, { logicalName: e.target.value }, 'logicalName')} />
-                    <input className="nodrag nopan erd-in c-type" list={typeListId} value={col.type} placeholder="타입"
+                    {/* FK 컬럼의 타입/길이는 부모 키를 따라가고, PK/NN/UQ 는 관계 속성이 정한다 */}
+                    <input className="nodrag nopan erd-in c-type" list={typeListId} value={col.type} placeholder="타입" disabled={col.fk}
                            onChange={(e) => updateColumn(id, col.id, { type: e.target.value.toUpperCase() }, 'type')} />
-                    <input className="nodrag nopan erd-in c-len" value={col.length} placeholder="200"
+                    <input className="nodrag nopan erd-in c-len" value={col.length} placeholder="200" disabled={col.fk}
                            onChange={(e) => updateColumn(id, col.id, { length: e.target.value }, 'length')} />
                     <span className="c-chk">
-                        <input type="checkbox" className="nodrag nopan" checked={col.nn} disabled={col.pk}
+                        <input type="checkbox" className="nodrag nopan" checked={col.nn} disabled={col.pk || col.fk}
                                title={col.pk ? "PK 는 항상 NOT NULL" : undefined}
                                onChange={(e) => updateColumn(id, col.id, { nn: e.target.checked }, 'nn')} />
                     </span>
                     <span className="c-chk">
-                        <input type="checkbox" className="nodrag nopan" checked={col.uq}
+                        <input type="checkbox" className="nodrag nopan" checked={col.uq} disabled={col.fk}
                                onChange={(e) => updateColumn(id, col.id, { uq: e.target.checked }, 'uq')} />
                     </span>
                     <span className="c-chk">
-                        <input type="checkbox" className="nodrag nopan" checked={col.ai}
+                        <input type="checkbox" className="nodrag nopan" checked={col.ai} disabled={col.fk}
                                onChange={(e) => updateColumn(id, col.id, { ai: e.target.checked }, 'ai')} />
                     </span>
                     <input className="nodrag nopan erd-in c-def" value={col.defaultValue} placeholder="default"
                            onChange={(e) => updateColumn(id, col.id, { defaultValue: e.target.value }, 'defaultValue')} />
-                    <button type="button" className="nodrag nopan erd-col-del" title="컬럼 삭제"
-                            onClick={() => removeColumn(id, col.id)}>×</button>
+                    {col.fk ? (
+                        <span className="erd-fk-tag" title="관계(FK)로 만들어진 컬럼 — 관계를 삭제하면 함께 삭제됩니다">FK</span>
+                    ) : (
+                        <button type="button" className="nodrag nopan erd-col-del" title="컬럼 삭제"
+                                onClick={() => removeColumn(id, col.id)}>×</button>
+                    )}
                 </div>
             ))}
 
