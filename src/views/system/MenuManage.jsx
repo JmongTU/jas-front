@@ -10,7 +10,7 @@ const MENU_URL_PATTERN = /^(\/[A-Za-z0-9_-]+)+$/;
 const viewPathSet = new Set(viewPathList);
 // 메뉴 최대 깊이 (1depth → 2depth → 3depth, 서버 MenuService.MAX_MENU_LVL 과 같음)
 const MAX_MENU_LVL = 3;
-const ICON_LIST = ['home', 'dashboard', 'project', 'todo', 'calendar', 'config', 'chat', 'book'];
+const ICON_LIST = ['home', 'dashboard', 'project', 'todo', 'calendar', 'config', 'chat', 'book', 'erd'];
 const EMPTY_FORM = {
     menuId: '',
     menuNm: '',

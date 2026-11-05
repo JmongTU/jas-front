@@ -1,0 +1,160 @@
+/* =========================================================
+   erd.css — ERD 편집 화면 (src/views/erd/ErdEditor.jsx 와 함께 불러온다)
+   ========================================================= */
+
+/* 상단바(64px)를 뺀 나머지를 캔버스로 */
+.erd-page { position: relative; height: calc(100vh - 64px); width: 100%; background: #fcfcfa; }
+
+/* ── 툴바 / 안내 ── */
+.erd-toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    max-width: calc(100vw - 340px);
+    background: #fff; border: 1px solid var(--line); border-radius: 10px;
+    padding: 6px 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
+}
+.erd-btn {
+    height: 30px; padding: 0 10px;
+    border: 1px solid var(--line); border-radius: 8px; background: #fff;
+    font-size: 12px; color: var(--ink-2); cursor: pointer; white-space: nowrap;
+}
+.erd-btn:hover:not(:disabled) { background: var(--line-soft); }
+.erd-btn:disabled { opacity: .4; cursor: not-allowed; }
+.erd-palette {
+    height: 30px; padding: 0 10px; display: flex; align-items: center;
+    border: 1px dashed var(--green-500); border-radius: 8px;
+    background: var(--green-50); color: var(--green-700);
+    font-size: 12px; font-weight: 600; cursor: grab; user-select: none; white-space: nowrap;
+}
+.erd-sep { width: 1px; height: 20px; background: var(--line); margin: 0 2px; }
+.erd-check { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.erd-select {
+    height: 30px; border: 1px solid var(--line); border-radius: 8px;
+    background: #fff; font-size: 12px; padding: 0 6px; color: var(--ink);
+}
+.erd-hint {
+    font-size: 11px; color: var(--ink-3);
+    background: rgba(255, 255, 255, .92); border: 1px solid var(--line);
+    border-radius: 8px; padding: 4px 12px;
+}
+
+/* ── 테이블 노드 ── */
+.erd-table {
+    width: 700px; background: #fff;
+    border: 1.5px solid #c9ccc2; border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .08);
+    font-size: 12px; color: var(--ink);
+}
+.erd-table.selected {
+    border-color: var(--green-500);
+    box-shadow: 0 0 0 3px rgba(151, 196, 89, .25), 0 2px 6px rgba(0, 0, 0, .08);
+}
+.erd-table-head {
+    display: flex; gap: 6px; padding: 8px;
+    background: var(--green-50); border-bottom: 1px solid var(--line);
+    border-radius: 7px 7px 0 0; cursor: grab;
+}
+.erd-table-name { flex: 1.2; font-weight: 600; }
+.erd-table-logical { flex: 1; }
+
+.erd-in {
+    height: 26px; min-width: 0;
+    border: 1px solid var(--line); border-radius: 5px; background: #fff;
+    padding: 0 6px; font-size: 12px; color: var(--ink);
+}
+.erd-in:focus { outline: none; border-color: var(--green-500); box-shadow: 0 0 0 2px rgba(151, 196, 89, .2); }
+
+.erd-col { display: flex; align-items: center; gap: 4px; padding: 3px 8px; }
+.erd-col.is-pk { background: #fbfdf6; }
+.erd-col.is-pk .c-name { font-weight: 600; }
+.erd-col-label {
+    font-size: 11px; font-weight: 600; color: var(--ink-3);
+    background: #fafaf7; border-bottom: 1px solid var(--line-soft);
+}
+.erd-col .c-chk { width: 28px; flex-shrink: 0; display: flex; justify-content: center; align-items: center; }
+.erd-col .c-chk input { width: 14px; height: 14px; accent-color: var(--green-500); cursor: pointer; }
+.erd-col .c-name    { width: 130px; flex-shrink: 0; }
+.erd-col .c-logical { width: 120px; flex-shrink: 0; }
+.erd-col .c-type    { width: 110px; flex-shrink: 0; }
+.erd-col .c-len     { width: 56px;  flex-shrink: 0; }
+.erd-col .c-def     { width: 90px;  flex-shrink: 0; }
+.erd-col .c-del     { width: 22px;  flex-shrink: 0; }
+
+.erd-col-del {
+    width: 22px; height: 22px; flex-shrink: 0;
+    border: none; background: none; border-radius: 4px;
+    color: var(--ink-3); font-size: 16px; line-height: 1; cursor: pointer;
+}
+.erd-col-del:hover { background: #fbeeee; color: #c9776b; }
+
+/* ── 관계: 연결점 / FK 컬럼 / 관계선 라벨 / 속성 패널 ── */
+.erd-handle {
+    width: 12px; height: 12px; top: 22px;
+    background: #fff; border: 2px solid var(--green-600);
+}
+.erd-handle:hover { background: var(--green-400); }
+.react-flow__handle-connecting { background: var(--green-400); }
+
+/* 관계선은 어디든 잡고 끌어서 옮길 수 있다 */
+.react-flow__edge .react-flow__edge-interaction { cursor: pointer; }
+.react-flow__edge.selected .react-flow__edge-interaction { cursor: grab; }
+
+/* 관계선을 끄는 동안의 미리보기 선 */
+.erd-linkdrag { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+.erd-linkdrag line { stroke: var(--green-600); stroke-width: 2; stroke-dasharray: 6 4; }
+.erd-linkdrag circle { fill: rgba(151, 196, 89, .45); stroke: var(--green-600); stroke-width: 2; }
+.erd-linkdrag circle.snapped { fill: rgba(151, 196, 89, .8); }
+
+.erd-col.is-fk { background: #f5f8fd; }
+.erd-fk-tag {
+    width: 22px; flex-shrink: 0;
+    font-size: 10px; font-weight: 700; text-align: center; color: #4a78b8;
+}
+.erd-col .erd-in:disabled { background: #f3f3ef; color: var(--ink-3); }
+
+.erd-edge-label {
+    position: absolute; pointer-events: none;
+    padding: 1px 6px; border-radius: 6px;
+    background: #fff; border: 1px solid var(--line);
+    font-size: 11px; font-weight: 600; color: var(--ink-2);
+}
+.erd-edge-label.selected { border-color: var(--green-500); color: var(--green-700); }
+
+.erd-rel-panel {
+    width: 260px; padding: 12px;
+    background: #fff; border: 1px solid var(--line); border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .1); font-size: 12px; color: var(--ink);
+}
+.erd-rel-title { font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+.erd-rel-title span { display: block; margin-top: 2px; font-weight: 500; font-size: 11px; color: var(--ink-3); word-break: break-all; }
+.erd-rel-row { margin-bottom: 10px; }
+.erd-rel-row > label, .erd-rel-fk > label { display: block; margin-bottom: 4px; font-size: 11px; font-weight: 600; color: var(--ink-3); }
+.erd-rel-row .form-input { height: 30px; font-size: 12px; }
+.erd-seg { display: flex; }
+.erd-seg button {
+    flex: 1; height: 30px; border: 1px solid var(--line); background: #fff;
+    font-size: 12px; color: var(--ink-2); cursor: pointer;
+}
+.erd-seg button:first-child { border-radius: 8px 0 0 8px; }
+.erd-seg button:last-child { border-radius: 0 8px 8px 0; border-left: none; }
+.erd-seg button.on { background: var(--green-50); border-color: var(--green-500); color: var(--green-700); font-weight: 700; }
+.erd-seg button:disabled { opacity: .4; cursor: not-allowed; }
+.erd-rel-check { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 12px; color: var(--ink-2); }
+.erd-rel-fk { margin-bottom: 12px; }
+.erd-rel-fk ul { margin: 0; padding-left: 16px; }
+.erd-rel-fk li { padding: 1px 0; }
+.erd-rel-fk p { margin: 0; color: var(--ink-3); line-height: 1.5; }
+.erd-rel-del { width: 100%; color: #c9776b; }
+
+.erd-notice {
+    padding: 8px 14px; border-radius: 8px;
+    background: #fdf1ef; border: 1px solid #f0d0cb; color: #b0564a;
+    font-size: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+}
+
+.erd-add-col {
+    width: 100%; height: 28px;
+    border: none; border-top: 1px solid var(--line-soft); background: #fafaf7;
+    border-radius: 0 0 7px 7px;
+    font-size: 12px; color: var(--green-700); cursor: pointer;
+}
+.erd-add-col:hover { background: var(--green-50); }
