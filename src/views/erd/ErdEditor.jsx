@@ -1,22 +1,30 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     ReactFlow, ReactFlowProvider, Background, BackgroundVariant, Controls, MiniMap, Panel,
-    ConnectionMode, ConnectionLineType, applyNodeChanges, applyEdgeChanges, useReactFlow,
+    ConnectionMode, ConnectionLineType, applyNodeChanges, applyEdgeChanges, useReactFlow, useNodesInitialized,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import "@/css/erd.css";
 import { v4 as uuidv4 } from "uuid";
 import { Button, Select } from "@/components/InputForm.jsx"
+import apiCall from "@/js/api-call.js";
+import storeProject from "@/js/store/store-project.js";
+import storeMenu from "@/js/store/store-menu.js";
+import { fromServer, toPayload, graphSignature, validateGraph } from "@/js/erdMapper.js";
 import TableNode from "@/components/erd/TableNode.jsx";
+import SubjectNode from "@/components/erd/SubjectNode.jsx";
+import ErdHistoryPanel from "@/components/erd/ErdHistoryPanel.jsx";
+import ErdConflictModal from "@/components/erd/ErdConflictModal.jsx";
 import RelationEdge from "@/components/erd/RelationEdge.jsx";
 import { ErdContext } from "@/components/erd/ErdContext.jsx";
-import { DIALECTS, GRID_SIZE, createColumn, createTableNode } from "@/js/erdConst.js";
+import { DIALECTS, GRID_SIZE, createColumn, createTableNode, createSubjectNode } from "@/js/erdConst.js";
+import { autoLayout, subjectIdOf, sizeOf } from "@/js/erdLayout.js";
 import {
     CARDINALITIES, createRelation, updateRelation, reconnectRelation, removeFkColumns, propagateParentType, columnRelationUse,
 } from "@/js/erdRelation.js";
 
 // nodeTypes / edgeTypes 는 컴포넌트 밖에 고정 (안에서 만들면 렌더마다 새로 그려진다)
-const nodeTypes = { table: TableNode };
+const nodeTypes = { table: TableNode, subject: SubjectNode };
 const edgeTypes = { relation: RelationEdge };
 
 const HISTORY_LIMIT = 100;     // Undo 최대 단계
@@ -35,9 +43,25 @@ function ErdCanvas() {
     const [edges, setEdges] = useState([]);
     const [dialect, setDialect] = useState('postgresql');
     const [snap, setSnap] = useState(true);
-    const [notice, setNotice] = useState('');
+    const [notice, setNotice] = useState(null);       // { message, type: 'error' | 'success' }
+    // 불러온 ERD 와 지금 작업 중인 브랜치 (ERD 가 없으면 첫 저장 때 만들어진다). headCommitId = 이 브랜치의 마지막 커밋
+    const [erdMeta, setErdMeta] = useState({ erdId: null, branchId: null, branchNm: null, mainYn: null, headCommitId: null });
+    const [loading, setLoading] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [confirmOpen, setConfirmOpen] = useState(false);   // "저장하시겠습니까?" 확인창
+    const [savedSig, setSavedSig] = useState(() => graphSignature([], [], 'postgresql'));   // 마지막으로 불러오거나 저장한 내용
     const [linkDrag, setLinkDrag] = useState(null);   // 관계선을 끌고 있는 중 : { edgeId, origin, fixed, point, snapped }
     const [historySize, setHistorySize] = useState({ undo: 0, redo: 0 });
+    const [memo, setMemo] = useState('');                       // 저장할 때 남기는 메모
+    const [historyOpen, setHistoryOpen] = useState(false);       // 저장 이력 패널
+    const [historyGraph, setHistoryGraph] = useState({ branches: [], commits: [] });   // 브랜치 목록 + 커밋 그래프
+    const [branchBusy, setBranchBusy] = useState(false);
+    const [pendingMerge, setPendingMerge] = useState(null);     // 머지 결과를 올려 둔 상태 : { commitId, label } — 저장하면 머지 커밋이 된다
+    const [ask, setAsk] = useState(null);                         // 확인창 : { message, onOk }
+    const [conflictState, setConflictState] = useState(null);     // 머지 충돌 해결창 : { commit, label, branchId, headCommitId, conflicts } — 반영을 누르기 전에는 아무것도 바꾸지 않는다
+    const [conflictBusy, setConflictBusy] = useState(false);
+    const [historyLoading, setHistoryLoading] = useState(false);
+    const [restoringId, setRestoringId] = useState(null);        // 불러오는 중인 이력
 
     // 이벤트 핸들러가 항상 최신 값을 읽도록 ref 로 들고 있는다
     const nodesRef = useRef(nodes);
@@ -48,6 +72,32 @@ function ErdCanvas() {
     dialectRef.current = dialect;
     const snapRef = useRef(snap);
     snapRef.current = snap;
+    const erdMetaRef = useRef(erdMeta);
+    erdMetaRef.current = erdMeta;
+    const confirmOpenRef = useRef(confirmOpen);
+    confirmOpenRef.current = confirmOpen || !!ask || !!conflictState;
+    const historyOpenRef = useRef(historyOpen);
+    historyOpenRef.current = historyOpen;
+    const historyReqRef = useRef(0);        // 이력 목록 요청 번호 (프로젝트를 바꾸면 이전 응답은 버린다)
+    const pendingMergeRef = useRef(null);
+    pendingMergeRef.current = pendingMerge;
+    const restoredFromRef = useRef(null);   // 저장 이력에서 불러온 버전 (저장 메모의 기본값으로 쓴다)
+
+    // 상단에서 선택한 프로젝트 : 이 프로젝트의 ERD 를 불러오고, 저장도 이 프로젝트로 한다
+    const projectId = storeProject.useSelectedProjectId();
+    const loadedProjectRef = useRef(null);   // 지금 화면에 올라와 있는 ERD 의 프로젝트
+    const loadReqRef = useRef(0);            // 프로젝트를 빨리 바꿀 때 이전 응답은 버리기 위한 번호
+    const fitAfterLoadRef = useRef(false);   // 불러온 직후 한 번 전체가 보이게 맞춘다 (노드 크기가 측정된 뒤에)
+    const nodesInitialized = useNodesInitialized();
+
+    // 저장하지 않은 변경이 있는지 (Undo 로 원래대로 돌려 놓으면 변경 없음으로 돌아온다)
+    //   머지 결과를 올려 둔 상태도 "저장 안 됨" 이다 (내용이 지금과 같아도 머지 커밋으로 저장해야 합쳐진 기록이 남는다)
+    const dirty = useMemo(
+        () => graphSignature(nodes, edges, dialect) !== savedSig || pendingMerge !== null,
+        [nodes, edges, dialect, savedSig, pendingMerge],
+    );
+    const dirtyRef = useRef(dirty);
+    dirtyRef.current = dirty;
 
     const pastRef = useRef([]);        // Undo 용 이전 상태들 ({ nodes, edges } — 배열은 수정하지 않고 새로 만들므로 참조만 저장)
     const futureRef = useRef([]);      // Redo 용
@@ -56,15 +106,18 @@ function ErdCanvas() {
     const clipboardRef = useRef({ nodes: [], edges: [] });
     const pasteCountRef = useRef(0);
     const tableNoRef = useRef(0);
+    const subjectNoRef = useRef(0);
+    const subjectDragRef = useRef(null);   // 주제 영역을 끄는 동안 : 같이 움직일 테이블들
     const noticeTimerRef = useRef(null);
 
     const currentGraph = () => ({ nodes: nodesRef.current, edges: edgesRef.current });
 
     // 화면 위쪽에 잠깐 보이는 안내 메시지
-    const notify = useCallback((message) => {
-        setNotice(message);
+    //   (캔버스에서는 alert 를 쓰지 않는다 : 닫은 뒤 휠 확대/축소가 잠시 먹통이 되는 일이 있어서)
+    const notify = useCallback((message, type = 'error') => {
+        setNotice({ message, type });
         clearTimeout(noticeTimerRef.current);
-        noticeTimerRef.current = setTimeout(() => setNotice(''), NOTICE_MS);
+        noticeTimerRef.current = setTimeout(() => setNotice(null), NOTICE_MS);
     }, []);
     useEffect(() => () => clearTimeout(noticeTimerRef.current), []);
 
@@ -91,16 +144,29 @@ function ErdCanvas() {
         lastEditRef.current = { key, at: now };
     }, [pushHistory]);
 
+    // 새 테이블 이름(NEW_TABLE_n)의 번호가 화면에 있는 테이블과 겹치지 않게 이어서 센다
+    //   (불러오기 / 이력 복원 / 실행취소처럼 테이블 구성이 한꺼번에 바뀔 때마다 다시 센다)
+    const recount = useCallback((graphNodes) => {
+        tableNoRef.current = graphNodes.reduce((max, n) => {
+            const matched = n.type === 'table' && /^NEW_TABLE_(\d+)$/.exec(n.data.physicalName);
+            return matched ? Math.max(max, Number(matched[1])) : max;
+        }, 0);
+        subjectNoRef.current = graphNodes.filter((n) => n.type === 'subject').length;
+    }, []);
+
     const restore = useCallback((graph) => {
         lastEditRef.current = { key: null, at: 0 };
         setNodes(graph.nodes);
         setEdges(graph.edges);
+        recount(graph.nodes);
         syncHistorySize();
-    }, [syncHistorySize]);
+    }, [syncHistorySize, recount]);
 
     const undo = useCallback(() => {
         const prev = pastRef.current.pop();
         if (!prev) return;
+        restoredFromRef.current = null;   // 되돌렸으면 "이력에서 복원" 메모를 기본값으로 쓰지 않는다
+        setPendingMerge(null);            // 머지 결과를 되돌렸으면 머지 커밋으로 저장하지 않는다
         futureRef.current.push(currentGraph());
         restore(prev);
     }, [restore]);
@@ -311,6 +377,44 @@ function ErdCanvas() {
         addTable({ x: center.x - 350 + (no % 2) * 800, y: center.y + Math.floor(no / 2) * 260 });
     }, [addTable, screenToFlowPosition]);
 
+    // ───────── 주제 영역 / 자동 정렬 ─────────
+    // 새 주제 영역 : 화면 가운데에 놓는다. 배열 맨 앞에 넣어 테이블보다 아래에 그려지게 한다
+    const addSubject = useCallback(() => {
+        pushHistory();
+        subjectNoRef.current += 1;
+        const rect = wrapRef.current.getBoundingClientRect();
+        const center = screenToFlowPosition({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+        const node = createSubjectNode(snapPosition({ x: center.x - 400, y: center.y - 220 }), subjectNoRef.current);
+        setNodes((nds) => [node, ...nds.map((n) => (n.selected ? { ...n, selected: false } : n))]);
+        setEdges((es) => es.map((e) => (e.selected ? { ...e, selected: false } : e)));
+    }, [pushHistory, screenToFlowPosition]);
+
+    const updateSubject = useCallback((nodeId, patch, field) => {
+        commitEdit(`${nodeId}:${field}`);
+        setNodes((nds) => nds.map((n) => (n.id === nodeId ? { ...n, data: { ...n.data, ...patch } } : n)));
+    }, [commitEdit]);
+
+    // 주제 영역만 지운다 (안에 있던 테이블은 그대로 남는다)
+    const removeSubject = useCallback((nodeId) => {
+        pushHistory();
+        setNodes((nds) => nds.filter((n) => n.id !== nodeId));
+    }, [pushHistory]);
+
+    // 크기를 바꾸기 시작할 때 Undo 기록을 남긴다
+    const beginEdit = useCallback(() => {
+        pushHistory();
+    }, [pushHistory]);
+
+    // 자동 정렬 : 한 번의 Undo 로 되돌릴 수 있다
+    const runAutoLayout = useCallback(() => {
+        if (!nodesRef.current.some((n) => n.type === 'table')) return;
+        pushHistory();
+        const laid = autoLayout(nodesRef.current, edgesRef.current);
+        setNodes(laid.nodes);
+        setEdges(laid.edges);
+        setTimeout(() => fitView({ padding: 0.15, duration: 300 }), 50);
+    }, [pushHistory, fitView]);
+
     // 선택한 테이블 / 관계 삭제 : 테이블이 지워지면 연결된 관계도 지워지고,
     //   관계가 지워지면 그 관계가 자식 테이블에 만들어 둔 FK 컬럼도 함께 지워진다
     const deleteSelected = useCallback(() => {
@@ -326,9 +430,9 @@ function ErdCanvas() {
         setEdges(es.filter((e) => !deletedEdgeIds.has(e.id)));
     }, [pushHistory]);
 
-    // 복사 : 선택한 테이블과, 선택한 테이블끼리 이어진 관계
+    // 복사 : 선택한 테이블과, 선택한 테이블끼리 이어진 관계 (주제 영역은 복사하지 않는다)
     const copySelected = useCallback(() => {
-        const selected = nodesRef.current.filter((n) => n.selected);
+        const selected = nodesRef.current.filter((n) => n.selected && n.type === 'table');
         if (selected.length === 0) return;
 
         const ids = new Set(selected.map((n) => n.id));
@@ -405,13 +509,39 @@ function ErdCanvas() {
     }, []);
 
     // 끌기 : 시작 전 상태를 기억했다가, 실제로 움직였을 때만 Undo 단계로 저장
-    const onNodeDragStart = useCallback(() => {
+    const onNodeDragStart = useCallback((_event, node) => {
         dragStartRef.current = currentGraph();
+
+        // 주제 영역을 끌면 그 안에 있는 테이블이 같이 움직이도록 시작 위치를 기억한다
+        //   (이미 선택돼서 함께 끌리는 테이블은 제외 — 두 번 움직이지 않게)
+        subjectDragRef.current = null;
+        if (node.type === 'subject') {
+            const members = new Map();
+            nodesRef.current.forEach((n) => {
+                if (n.type === 'table' && !n.selected && subjectIdOf(n, [node]) === node.id) {
+                    members.set(n.id, { ...n.position });
+                }
+            });
+            subjectDragRef.current = { subjectId: node.id, start: { ...node.position }, members };
+        }
+    }, []);
+
+    const onNodeDrag = useCallback((_event, node) => {
+        const drag = subjectDragRef.current;
+        if (!drag || drag.subjectId !== node.id || drag.members.size === 0) return;
+
+        const dx = node.position.x - drag.start.x;
+        const dy = node.position.y - drag.start.y;
+        setNodes((nds) => nds.map((n) => {
+            const from = drag.members.get(n.id);
+            return from ? { ...n, position: { x: from.x + dx, y: from.y + dy } } : n;
+        }));
     }, []);
 
     const onNodeDragStop = useCallback((_event, _node, draggedNodes) => {
         const start = dragStartRef.current;
         dragStartRef.current = null;
+        subjectDragRef.current = null;
         if (!start) return;
         const moved = draggedNodes.some((dn) => {
             const before = start.nodes.find((s) => s.id === dn.id);
@@ -433,9 +563,432 @@ function ErdCanvas() {
         addTable(screenToFlowPosition({ x: e.clientX, y: e.clientY }));
     }, [addTable, screenToFlowPosition]);
 
+    // ───────── 불러오기 / 저장 ─────────
+    // 서버에서 받은(또는 비어 있는) ERD 로 편집기를 통째로 바꾼다. Undo 기록과 "저장 안 됨" 표시도 처음 상태로
+    const resetGraph = useCallback((graph) => {
+        pastRef.current = [];
+        futureRef.current = [];
+        lastEditRef.current = { key: null, at: 0 };
+        syncHistorySize();
+
+        const nextDialect = graph.dialect && DIALECTS[graph.dialect] ? graph.dialect : dialectRef.current;
+        setNodes(graph.nodes);
+        setEdges(graph.edges);
+        setDialect(nextDialect);
+        setErdMeta({
+            erdId: graph.erdId ?? null, branchId: graph.branchId ?? null, branchNm: graph.branchNm ?? null,
+            mainYn: graph.mainYn ?? null, headCommitId: graph.headCommitId ?? null,
+        });
+        setSavedSig(graphSignature(graph.nodes, graph.edges, nextDialect));
+        restoredFromRef.current = null;
+        setPendingMerge(null);
+        recount(graph.nodes);
+    }, [syncHistorySize, recount]);
+
+    // branchId 가 없으면 main 브랜치. 브랜치를 바꿔 불러올 때는 branchId 를 준다
+    const loadErd = useCallback((targetProjectId, branchId = null, onDone = null) => {
+        loadReqRef.current += 1;
+        const requestNo = loadReqRef.current;
+        setLoading(true);
+
+        // apiCall.get 은 값을 그대로 주소에 이어 붙이므로 (null → "null") 브랜치를 지정하지 않을 때는 파라미터 자체를 보내지 않는다
+        apiCall.get('/erd', branchId ? { projectId: targetProjectId, branchId } : { projectId: targetProjectId },
+            (res) => {
+                if (requestNo !== loadReqRef.current) return;   // 그 사이 다른 프로젝트를 골랐다
+                const loaded = fromServer(res);
+                resetGraph(loaded);
+                setLoading(false);
+                fitAfterLoadRef.current = loaded.nodes.length > 0;
+                if (onDone) onDone(loaded);
+            },
+            (err) => {
+                if (requestNo !== loadReqRef.current) return;
+                setLoading(false);
+                notify(err?.message || 'ERD 를 불러오지 못했습니다.');
+            },
+        );
+    }, [resetGraph, notify]);
+
+    // 불러온 테이블들의 크기 측정이 끝나면 전체가 한눈에 보이도록 화면을 맞춘다
+    useEffect(() => {
+        if (nodesInitialized && fitAfterLoadRef.current) {
+            fitAfterLoadRef.current = false;
+            fitView({ padding: 0.2, duration: 200 });
+        }
+    }, [nodesInitialized, fitView]);
+
+    // 상단 프로젝트 선택이 바뀌면 그 프로젝트의 ERD 를 불러온다
+    useEffect(() => {
+        if (projectId === loadedProjectRef.current) return;
+
+        if (dirtyRef.current && !confirm('저장하지 않은 변경이 있습니다. 프로젝트를 바꾸면 변경 내용이 사라집니다.\n계속하시겠습니까?')) {
+            storeProject.select(loadedProjectRef.current);   // 선택을 원래 프로젝트로 되돌린다
+            return;
+        }
+
+        loadedProjectRef.current = projectId;
+        loadReqRef.current += 1;   // 아직 오지 않은 이전 응답은 무시
+        historyReqRef.current += 1;
+        setHistoryOpen(false);     // 저장 이력은 프로젝트마다 다르다
+        setConflictState(null);    // 풀던 충돌도 그 프로젝트의 것이다
+        setHistoryGraph({ branches: [], commits: [] });
+        setHistoryLoading(false);
+        resetGraph({ nodes: [], edges: [], dialect: null, erdId: null });
+        if (projectId != null) {
+            loadErd(projectId);
+        } else {
+            setLoading(false);
+        }
+    }, [projectId, loadErd, resetGraph]);
+
+    // 서버에 있는 내용으로 다시 불러오기 (저장 충돌이 났을 때 등)
+    const reload = useCallback(() => {
+        if (loadedProjectRef.current == null) return;
+        if (dirtyRef.current && !confirm('저장하지 않은 변경 내용이 사라집니다.\n다시 불러오시겠습니까?')) return;
+        loadErd(loadedProjectRef.current, erdMetaRef.current.branchId);   // 지금 브랜치를 다시 불러온다
+    }, [loadErd]);
+
+    // ───────── 저장 이력 ─────────
+    const loadHistory = useCallback(() => {
+        const targetProjectId = loadedProjectRef.current;
+        if (targetProjectId == null) return;
+
+        historyReqRef.current += 1;
+        const requestNo = historyReqRef.current;
+        setHistoryLoading(true);
+        apiCall.get('/erd/history', { projectId: targetProjectId },
+            (res) => {
+                if (requestNo !== historyReqRef.current) return;
+                setHistoryGraph({ branches: res?.branches ?? [], commits: res?.commits ?? [] });
+                setHistoryLoading(false);
+            },
+            (err) => {
+                if (requestNo !== historyReqRef.current) return;
+                setHistoryLoading(false);
+                notify(err?.message || '저장 이력을 불러오지 못했습니다.');
+            },
+        );
+    }, [notify]);
+
+    const toggleHistory = useCallback(() => {
+        if (historyOpenRef.current) {
+            setHistoryOpen(false);
+            return;
+        }
+        setHistoryOpen(true);
+        loadHistory();
+    }, [loadHistory]);
+
+    // 불러온 스냅샷(이력 복원 / 머지 결과)을 화면에 올린다 : Ctrl+Z 로 되돌릴 수 있게 지금 상태를 남기고 통째로 바꾼다
+    const applySnapshot = useCallback((snap, nextDialect) => {
+        pushHistory();
+        setNodes(snap.nodes);
+        setEdges(snap.edges);
+        setDialect(nextDialect);
+        recount(snap.nodes);
+        fitAfterLoadRef.current = snap.nodes.length > 0;
+    }, [pushHistory, recount]);
+
+    // 이력의 버전을 화면에 올린다 : 서버에는 아무것도 바꾸지 않는다. 저장해야 새 버전으로 기록된다.
+    //   (Undo 로 되돌릴 수 있고, 지금 브랜치의 마지막 커밋(erdMeta.headCommitId)을 그대로 쓰므로 그 사이 다른 사람이 저장했으면 저장할 때 충돌로 막힌다)
+    const restoreHistory = useCallback((item) => {
+        const targetProjectId = loadedProjectRef.current;
+        if (targetProjectId == null || restoringId) return;
+
+        setRestoringId(item.historyId);
+        apiCall.get('/erd/history/detail', { projectId: targetProjectId, historyId: item.historyId },
+            (res) => {
+                setRestoringId(null);
+                if (targetProjectId !== loadedProjectRef.current) return;   // 그 사이 프로젝트를 바꿨다
+
+                const snap = fromServer(res.snapshot);
+                const nextDialect = snap.dialect && DIALECTS[snap.dialect] ? snap.dialect : dialectRef.current;
+                if (graphSignature(snap.nodes, snap.edges, nextDialect) === graphSignature(nodesRef.current, edgesRef.current, dialectRef.current)) {
+                    notify(`v${res.version} 은 지금 화면과 같은 내용입니다.`, 'success');
+                    return;
+                }
+
+                applySnapshot(snap, nextDialect);
+                restoredFromRef.current = res.version;
+                setPendingMerge(null);
+                notify(`v${res.version} 을 불러왔습니다. 저장하면 새 버전으로 기록됩니다. (Ctrl+Z 로 되돌리기)`, 'success');
+            },
+            (err) => {
+                setRestoringId(null);
+                notify(err?.message || '저장 이력을 불러오지 못했습니다.');
+            },
+        );
+    }, [restoringId, applySnapshot, notify]);
+
+    // 저장하지 않은 변경이 있으면 사라진다고 먼저 물어보고 실행한다
+    const confirmDiscard = useCallback((message, action) => {
+        if (dirtyRef.current) setAsk({ message, onOk: action });
+        else action();
+    }, []);
+
+    // 다른 브랜치로 전환 : 그 브랜치의 마지막 커밋 내용을 불러온다
+    const switchBranch = useCallback((branch) => {
+        confirmDiscard('저장하지 않은 변경 내용이 사라집니다.\n브랜치를 전환하시겠습니까?', () => {
+            loadErd(loadedProjectRef.current, branch.branchId, (loaded) => {
+                notify(`${loaded.branchNm} 브랜치로 전환했습니다.`, 'success');
+            });
+        });
+    }, [confirmDiscard, loadErd, notify]);
+
+    // 선택한 커밋 위치에서 새 브랜치를 만들고, 바로 그 브랜치로 전환한다
+    const createBranch = useCallback((commit, name, done) => {
+        if (!name) {
+            notify('브랜치 이름을 입력해 주세요.');
+            return;
+        }
+
+        const run = () => {
+            const targetProjectId = loadedProjectRef.current;
+            setBranchBusy(true);
+            apiCall.post('/erd/branch', { projectId: targetProjectId, branchNm: name, commitId: commit.historyId },
+                (res) => {
+                    setBranchBusy(false);
+                    done();
+                    if (targetProjectId !== loadedProjectRef.current) return;
+                    loadErd(targetProjectId, res.branchId, () => notify(`${res.branchNm} 브랜치를 만들고 전환했습니다.`, 'success'));
+                    loadHistory();
+                },
+                (err) => {
+                    setBranchBusy(false);
+                    notify(err?.message || '브랜치를 만들지 못했습니다.');
+                },
+            );
+        };
+        confirmDiscard('저장하지 않은 변경 내용은 새 브랜치로 옮겨지지 않고 사라집니다.\n새 브랜치를 만들고 전환하시겠습니까?', run);
+    }, [confirmDiscard, loadErd, loadHistory, notify]);
+
+    // 브랜치 삭제 (커밋은 남는다). 지금 작업 중인 브랜치는 지울 수 없다
+    const deleteBranch = useCallback((branch) => {
+        if (branch.branchId === erdMetaRef.current.branchId) {
+            notify('지금 작업 중인 브랜치는 삭제할 수 없습니다. 다른 브랜치로 전환한 뒤 삭제해 주세요.');
+            return;
+        }
+
+        setAsk({
+            message: `'${branch.branchNm}' 브랜치를 삭제하시겠습니까?\n이 브랜치에만 있던 커밋은 그래프에서 보이지 않게 됩니다.`,
+            onOk: () => {
+                const targetProjectId = loadedProjectRef.current;
+                setBranchBusy(true);
+                apiCall.post('/erd/branch/delete', { projectId: targetProjectId, branchId: branch.branchId },
+                    () => {
+                        setBranchBusy(false);
+                        notify(`${branch.branchNm} 브랜치를 삭제하였습니다.`, 'success');
+                        loadHistory();
+                    },
+                    (err) => {
+                        setBranchBusy(false);
+                        notify(err?.message || '브랜치를 삭제하지 못했습니다.');
+                    },
+                );
+            },
+        });
+    }, [loadHistory, notify]);
+
+    // 서버가 계산한 머지 결과를 화면에 올린다 : 확인한 뒤 저장해야 머지 커밋(부모 둘)이 된다
+    const applyMergeResult = useCallback((res, label) => {
+        const snap = fromServer(res.snapshot);
+        applySnapshot(snap, snap.dialect && DIALECTS[snap.dialect] ? snap.dialect : dialectRef.current);
+        restoredFromRef.current = null;
+        setPendingMerge({ commitId: res.sourceCommitId, label });
+        const warning = res.warnings?.length > 0 ? ` ⚠ ${res.warnings.join(' / ')}` : '';
+        notify(`'${label}' 을 합친 결과를 불러왔습니다. 확인한 뒤 저장하면 머지 커밋이 됩니다.${warning}`, res.warnings?.length > 0 ? 'error' : 'success');
+    }, [applySnapshot, notify]);
+
+    // 선택한 커밋의 변경을 현재 브랜치에 합친다 : 서버가 3-way 로 합친 결과를 계산해 주면 화면에 올려 놓고,
+    //   확인한 뒤 저장해야 머지 커밋(부모 둘)이 된다. 충돌이 있으면 아직 합치지 않고 충돌 해결창에서 고르게 한다.
+    //   현재 브랜치가 그 커밋의 조상이면 머지 커밋 없이 브랜치 끝만 옮긴다 (fast-forward)
+    const mergeCommit = useCallback((commit) => {
+        const meta = erdMetaRef.current;
+        if (!meta.branchId || !meta.headCommitId) return;
+
+        const sourceBranch = historyGraph.branches.find((b) => b.headCommitId === commit.historyId);
+        const label = sourceBranch ? sourceBranch.branchNm : `v${commit.version}`;
+
+        setAsk({
+            message: `'${label}' 의 변경을 '${meta.branchNm}' 브랜치에 합칩니다.\n지금 화면의 저장하지 않은 변경 내용은 사라집니다.\n계속하시겠습니까?`,
+            onOk: () => {
+                const targetProjectId = loadedProjectRef.current;
+                setBranchBusy(true);
+                apiCall.post('/erd/merge',
+                    { projectId: targetProjectId, branchId: meta.branchId, headCommitId: meta.headCommitId, sourceCommitId: commit.historyId },
+                    (res) => {
+                        setBranchBusy(false);
+                        if (targetProjectId !== loadedProjectRef.current) return;
+
+                        if (res.alreadyMerged) {
+                            notify(`'${label}' 은 이미 '${meta.branchNm}' 브랜치에 합쳐져 있습니다.`, 'success');
+                            return;
+                        }
+                        // fast-forward : 현재 브랜치가 그 뒤로 바뀐 게 없으면 Git 처럼 새 커밋 없이 브랜치 끝만 옮긴다
+                        if (res.fastForward) {
+                            setBranchBusy(true);
+                            apiCall.post('/erd/merge/forward',
+                                { projectId: targetProjectId, branchId: meta.branchId, headCommitId: meta.headCommitId, sourceCommitId: commit.historyId },
+                                () => {
+                                    setBranchBusy(false);
+                                    if (targetProjectId !== loadedProjectRef.current) return;
+                                    loadErd(targetProjectId, meta.branchId, () => notify(`'${meta.branchNm}' 브랜치를 '${label}' 위치로 옮겼습니다. (fast-forward · 새 커밋 없음)`, 'success'));
+                                    loadHistory();
+                                },
+                                (err) => {
+                                    setBranchBusy(false);
+                                    notify(err?.message || '브랜치를 옮기지 못했습니다.');
+                                },
+                            );
+                            return;
+                        }
+                        // 충돌 : 합치지 않고 충돌 해결창을 연다 (캔버스 / DB 는 그대로)
+                        if (res.conflicts?.length > 0) {
+                            setConflictState({
+                                commit, label, branchId: meta.branchId, headCommitId: meta.headCommitId,
+                                conflicts: res.conflicts,
+                            });
+                            return;
+                        }
+
+                        applyMergeResult(res, label);
+                    },
+                    (err) => {
+                        setBranchBusy(false);
+                        notify(err?.message || '머지하지 못했습니다.');
+                    },
+                );
+            },
+        });
+    }, [historyGraph.branches, applyMergeResult, loadErd, loadHistory, notify]);
+
+    // 충돌 해결창에서 정한 대로 다시 합친다 : 모두 풀렸으면 결과를 화면에 올리고 닫는다
+    //   resolutions : 충돌 id → 'OURS' / 'THEIRS' (그 쪽 그대로) 또는 테이블 객체 (컬럼을 골라 합치거나 직접 고친 결과)
+    const resolveConflicts = useCallback((state, resolutions) => {
+        const targetProjectId = loadedProjectRef.current;
+        setConflictBusy(true);
+        apiCall.post('/erd/merge',
+            {
+                projectId: targetProjectId, branchId: state.branchId, headCommitId: state.headCommitId,
+                sourceCommitId: state.commit.historyId, resolutions,
+            },
+            (res) => {
+                setConflictBusy(false);
+                if (targetProjectId !== loadedProjectRef.current) {
+                    setConflictState(null);
+                    return;
+                }
+                if (res.conflicts?.length > 0) {   // 고르지 않은 충돌이 남았다 (그 사이 목록이 달라졌을 때)
+                    setConflictState({ ...state, conflicts: res.conflicts });
+                    notify('아직 풀리지 않은 충돌이 있습니다.');
+                    return;
+                }
+                setConflictState(null);
+                applyMergeResult(res, state.label);
+            },
+            (err) => {
+                setConflictBusy(false);
+                notify(err?.message || '머지하지 못했습니다.');
+            },
+        );
+    }, [applyMergeResult, notify]);
+
+    const save = useCallback((memoText) => {
+        const targetProjectId = loadedProjectRef.current;
+        if (targetProjectId == null) return;
+
+        const problem = validateGraph(nodesRef.current);
+        if (problem) {
+            notify(problem);
+            return;
+        }
+
+        const signatureAtSave = graphSignature(nodesRef.current, edgesRef.current, dialectRef.current);
+        setSaving(true);
+        apiCall.post('/erd',
+            {
+                ...toPayload({
+                    projectId: targetProjectId,
+                    branchId: erdMetaRef.current.branchId,
+                    headCommitId: erdMetaRef.current.headCommitId,
+                    dialect: dialectRef.current,
+                    nodes: nodesRef.current,
+                    edges: edgesRef.current,
+                }),
+                memo: memoText || null,
+                mergeParentId: pendingMergeRef.current?.commitId ?? null,   // 머지 결과를 저장하는 경우 합쳐 들어온 쪽 커밋
+            },
+            (res) => {
+                setSaving(false);
+                setErdMeta({ erdId: res.erdId, branchId: res.branchId, branchNm: res.branchNm, mainYn: res.mainYn, headCommitId: res.headCommitId });
+                setSavedSig(signatureAtSave);   // 저장하는 동안 더 고친 내용은 계속 "저장 안 됨" 으로 남는다
+                restoredFromRef.current = null;
+                setPendingMerge(null);
+                notify('저장하였습니다.', 'success');
+                if (historyOpenRef.current) loadHistory();   // 열려 있는 이력 목록에 방금 저장한 버전을 보여 준다
+            },
+            (err) => {
+                setSaving(false);
+                notify(err?.message || '저장에 실패하였습니다.');
+            },
+        );
+    }, [notify, loadHistory]);
+
+    // 저장 버튼 / Ctrl+S : 입력 내용을 먼저 확인하고, 문제가 없을 때만 "저장하시겠습니까?" 를 묻는다
+    //   (캔버스에서는 브라우저 기본 confirm 대신 화면 안의 확인창을 쓴다 : 닫은 뒤 휠 확대/축소가 잠시 먹통이 되는 일이 있어서)
+    const requestSave = useCallback(() => {
+        if (loadedProjectRef.current == null) return;
+        const problem = validateGraph(nodesRef.current);
+        if (problem) {
+            notify(problem);
+            return;
+        }
+        setMemo(pendingMergeRef.current ? `'${pendingMergeRef.current.label}' 머지` : (restoredFromRef.current ? `v${restoredFromRef.current} 복원` : ''));
+        setConfirmOpen(true);
+    }, [notify]);
+
+    const confirmSave = useCallback(() => {
+        setConfirmOpen(false);
+        save(memo.trim());
+    }, [save, memo]);
+
+    // 저장하지 않은 채 새로고침/탭 닫기를 하려 하면 브라우저가 한 번 물어본다
+    useEffect(() => {
+        if (!dirty) return;
+        const onBeforeUnload = (e) => {
+            e.preventDefault();
+            e.returnValue = '';
+        };
+        window.addEventListener('beforeunload', onBeforeUnload);
+        return () => window.removeEventListener('beforeunload', onBeforeUnload);
+    }, [dirty]);
+
     // ───────── 단축키 ─────────
     useEffect(() => {
         function onKeyDown(e) {
+            // 저장 확인창이 열려 있으면 Esc 로 닫는 것 외에는 아무 단축키도 쓰지 않는다 (Enter 는 포커스된 버튼이 처리)
+            if (confirmOpenRef.current) {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    setConfirmOpen(false);
+                    setAsk(null);
+                    setConflictState(null);
+                }
+                return;
+            }
+
+            // Ctrl+S : 저장 (입력창 안에서도 동작)
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                e.preventDefault();
+                if (!dirtyRef.current) return;
+                if (!storeMenu.hasAuth(erdMetaRef.current.erdId ? ['U'] : ['C'])) {
+                    notify('권한이 없습니다.');
+                    return;
+                }
+                requestSave();
+                return;
+            }
+
             // 입력창 안에서는 브라우저 기본 동작(글자 삭제, 복사/붙여넣기, 텍스트 실행취소)을 그대로 둔다
             const tag = e.target.tagName;
             if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable) return;
@@ -453,16 +1006,17 @@ function ErdCanvas() {
 
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [undo, redo, copySelected, paste, deleteSelected]);
+    }, [undo, redo, copySelected, paste, deleteSelected, requestSave, notify]);
 
     const linkDragEdgeId = linkDrag?.edgeId ?? null;
     const erdActions = useMemo(() => ({
         updateTable, updateColumn, addColumn, removeColumn, typeListId: TYPE_LIST_ID,
         startRelationDrag, linkDragEdgeId,
-    }), [updateTable, updateColumn, addColumn, removeColumn, startRelationDrag, linkDragEdgeId]);
+        updateSubject, removeSubject, beginEdit,
+    }), [updateTable, updateColumn, addColumn, removeColumn, startRelationDrag, linkDragEdgeId, updateSubject, removeSubject, beginEdit]);
 
-    const hasNodeSelection = nodes.some((n) => n.selected);
-    const hasSelection = hasNodeSelection || edges.some((e) => e.selected);
+    const hasTableSelection = nodes.some((n) => n.selected && n.type === 'table');
+    const hasSelection = nodes.some((n) => n.selected) || edges.some((e) => e.selected);
 
     // 관계선 하나만 선택했을 때 오른쪽 위에 속성 패널을 보여 준다
     const selectedEdges = edges.filter((e) => e.selected);
@@ -492,6 +1046,7 @@ function ErdCanvas() {
                     onEdgesChange={onEdgesChange}
                     onConnect={onConnect}
                     onNodeDragStart={onNodeDragStart}
+                    onNodeDrag={onNodeDrag}
                     onNodeDragStop={onNodeDragStop}
                     onDragOver={onDragOver}
                     onDrop={onDrop}
@@ -506,9 +1061,32 @@ function ErdCanvas() {
                 >
                     <Background variant={BackgroundVariant.Lines} gap={GRID_SIZE} color="#ebebe4" />
                     <Controls showInteractive={false} />
-                    <MiniMap pannable zoomable nodeColor="#b9d98f" nodeStrokeWidth={2} />
+                    <MiniMap
+                        pannable
+                        zoomable
+                        nodeColor={(n) => (n.type === 'subject' ? `${n.data.color}66` : '#b9d98f')}
+                        nodeStrokeWidth={2}
+                    />
 
                     <Panel position="top-left" className="erd-toolbar">
+                        {/* 저장 : 저장된 ERD 가 있으면 수정(U), 처음이면 등록(C) 권한이 필요하다 */}
+                        <Button
+                            className="erd-btn erd-btn-save"
+                            validate={erdMeta.erdId ? ['U'] : ['C']}
+                            disabled={!dirty || saving}
+                            title="Ctrl+S"
+                            onClick={requestSave}
+                        >{saving ? '저장 중…' : '💾 저장'}</Button>
+                        <Button className="erd-btn" disabled={loading || saving} onClick={reload}>↻ 다시 불러오기</Button>
+                        <Button
+                            className={"erd-btn" + (historyOpen ? " on" : "")}
+                            disabled={!erdMeta.erdId}
+                            title={erdMeta.erdId ? "저장할 때마다 남은 이전 버전 보기" : "저장하면 이력이 생깁니다"}
+                            onClick={toggleHistory}
+                        >🕘 저장 이력</Button>
+                        {erdMeta.branchNm && <span className="erd-branch-now" title="지금 작업 중인 브랜치">⎇ {erdMeta.branchNm}</span>}
+                        {dirty && <span className="erd-dirty">{pendingMerge ? `● 저장되지 않은 머지 (${pendingMerge.label})` : '● 저장되지 않은 변경'}</span>}
+                        <span className="erd-sep" />
                         <div
                             className="erd-palette"
                             draggable
@@ -519,11 +1097,13 @@ function ErdCanvas() {
                             }}
                         >▦ 테이블 (끌어서 놓기)</div>
                         <Button className="erd-btn" onClick={addTableAtCenter}>＋ 테이블 추가</Button>
+                        <Button className="erd-btn" onClick={addSubject} title="관련 테이블을 묶는 배경색 박스">▭ 주제 영역 추가</Button>
+                        <Button className="erd-btn" onClick={runAutoLayout} title="테이블을 관계 방향으로 자동 정렬 (Ctrl+Z 로 되돌리기)">⇄ 자동 정렬</Button>
                         <span className="erd-sep" />
                         <Button className="erd-btn" disabled={historySize.undo === 0} onClick={undo}>↶ 실행취소</Button>
                         <Button className="erd-btn" disabled={historySize.redo === 0} onClick={redo}>↷ 다시실행</Button>
                         <span className="erd-sep" />
-                        <Button className="erd-btn" disabled={!hasNodeSelection} onClick={copySelected}>복사</Button>
+                        <Button className="erd-btn" disabled={!hasTableSelection} onClick={copySelected}>복사</Button>
                         <Button className="erd-btn" onClick={paste}>붙여넣기</Button>
                         <Button className="erd-btn" disabled={!hasSelection} onClick={deleteSelected}>삭제</Button>
                         <span className="erd-sep" />
@@ -599,7 +1179,7 @@ function ErdCanvas() {
                     )}
 
                     {notice && (
-                        <Panel position="top-center" className="erd-notice">{notice}</Panel>
+                        <Panel position="top-center" className={"erd-notice " + notice.type}>{notice.message}</Panel>
                     )}
 
                     <Panel position="bottom-center" className="erd-hint">
@@ -608,6 +1188,89 @@ function ErdCanvas() {
                         Shift+드래그: 영역 선택 · Ctrl+A: 전체 선택 · Ctrl+C/V: 복사·붙여넣기 · Delete: 삭제 · Ctrl+Z / Ctrl+Y: 실행취소·다시실행
                     </Panel>
                 </ReactFlow>
+
+                {/* 저장 확인 */}
+                {confirmOpen && (
+                    <div className="erd-confirm-backdrop" onClick={() => setConfirmOpen(false)}>
+                        <div className="erd-confirm" onClick={(e) => e.stopPropagation()}>
+                            <p>저장하시겠습니까?</p>
+                            <input
+                                className="erd-in erd-memo"
+                                value={memo}
+                                maxLength={200}
+                                placeholder="변경 내용 메모 (선택)"
+                                autoFocus
+                                onChange={(e) => setMemo(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) confirmSave();   // 한글 조합 중의 Enter 는 제외
+                                }}
+                            />
+                            <div>
+                                <Button className="erd-btn erd-btn-save" onClick={confirmSave}>저장</Button>
+                                <Button className="erd-btn" onClick={() => setConfirmOpen(false)}>취소</Button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* 확인창 (저장하지 않은 변경이 사라지는 동작 / 브랜치 삭제) */}
+                {ask && (
+                    <div className="erd-confirm-backdrop" onClick={() => setAsk(null)}>
+                        <div className="erd-confirm" onClick={(e) => e.stopPropagation()}>
+                            <p className="erd-confirm-msg">{ask.message}</p>
+                            <div>
+                                <Button
+                                    className="erd-btn erd-btn-save"
+                                    onClick={() => {
+                                        const action = ask.onOk;
+                                        setAsk(null);
+                                        action();
+                                    }}
+                                >확인</Button>
+                                <Button className="erd-btn" onClick={() => setAsk(null)}>취소</Button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* 머지 충돌 해결 : 충돌 항목마다 내 것 / 상대 것을 골라 합친다 */}
+                {conflictState && (
+                    <ErdConflictModal
+                        conflicts={conflictState.conflicts}
+                        oursName={erdMeta.branchNm}
+                        theirsName={conflictState.label}
+                        busy={conflictBusy}
+                        onConfirm={(resolutions) => resolveConflicts(conflictState, resolutions)}
+                        onCancel={() => setConflictState(null)}
+                    />
+                )}
+
+                {/* 저장 이력 : 브랜치 + 커밋 그래프. 커밋 버전을 불러오면 화면에만 올라오고, 저장해야 기록된다 */}
+                {historyOpen && (
+                    <ErdHistoryPanel
+                        branches={historyGraph.branches}
+                        commits={historyGraph.commits}
+                        loading={historyLoading}
+                        busy={!!restoringId || branchBusy || loading}
+                        currentBranchId={erdMeta.branchId}
+                        currentHeadId={erdMeta.headCommitId}
+                        onClose={() => setHistoryOpen(false)}
+                        onSwitchBranch={switchBranch}
+                        onDeleteBranch={deleteBranch}
+                        onRestore={restoreHistory}
+                        onCreateBranch={createBranch}
+                        onMerge={mergeCommit}
+                    />
+                )}
+
+                {/* 프로젝트를 고르지 않았거나 불러오는 중에는 캔버스를 가린다 */}
+                {(projectId == null || loading) && (
+                    <div className="erd-overlay">
+                        {projectId == null
+                            ? '화면 위쪽에서 프로젝트를 선택하면 해당 프로젝트의 ERD 를 불러옵니다.'
+                            : 'ERD 를 불러오는 중입니다…'}
+                    </div>
+                )}
 
                 {/* 관계선을 끄는 동안 : 고정된 쪽 끝에서 마우스(또는 붙을 연결점)까지 이어 주는 미리보기 선 */}
                 {linkDrag && (

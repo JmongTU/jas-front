@@ -26,6 +26,27 @@ export const DIALECTS = {
 
 export const GRID_SIZE = 20;
 
+// 주제 영역(배경색 박스) 색상
+export const SUBJECT_COLORS = ['#97C459', '#6BA8E5', '#F2B84B', '#E58C8C', '#B39DDB', '#7FD1C7', '#A3A39A'];
+
+// 새 주제 영역 노드. 테이블보다 뒤(아래)에 그려지고, 제목 줄(.erd-subject-head)을 잡아야만 끌린다
+export function createSubjectNode(position, subjectNo) {
+    return {
+        id: uuidv4(),
+        type: 'subject',
+        position,
+        width: 800,
+        height: 440,
+        zIndex: -1,
+        selected: true,
+        dragHandle: '.erd-subject-head',
+        data: {
+            name: `주제 영역 ${subjectNo}`,
+            color: SUBJECT_COLORS[(subjectNo - 1) % SUBJECT_COLORS.length],
+        },
+    };
+}
+
 export function createColumn(patch = {}) {
     return {
         id: uuidv4(),

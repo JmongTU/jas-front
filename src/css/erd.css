@@ -86,6 +86,34 @@
 }
 .erd-col-del:hover { background: #fbeeee; color: #c9776b; }
 
+/* ── 주제 영역(배경색 박스) ── */
+/* 박스 안쪽 빈 곳은 이벤트를 받지 않는다 : 그 위에서도 화면 이동과 아래 테이블 조작이 그대로 된다.
+   잡고 끄는 곳(제목 줄)과 크기 조절 손잡이만 받는다 */
+.react-flow__node-subject { pointer-events: none !important; }
+.react-flow__node-subject .erd-subject-head,
+.react-flow__node-subject .react-flow__resize-control { pointer-events: auto; }
+
+.erd-subject {
+    width: 100%; height: 100%;
+    border: 2px solid; border-radius: 14px;
+    box-sizing: border-box;
+}
+.erd-subject.selected { box-shadow: 0 0 0 3px rgba(94, 138, 42, .25); }
+.erd-subject-head {
+    display: flex; align-items: center; gap: 8px;
+    height: 44px; padding: 0 10px;
+    border-radius: 12px 12px 0 0; cursor: grab;
+}
+.erd-subject-name { flex: 1; max-width: 320px; font-weight: 700; font-size: 13px; }
+.erd-swatches { display: flex; gap: 4px; margin-left: auto; }
+.erd-swatches button {
+    width: 16px; height: 16px; padding: 0;
+    border: 2px solid transparent; border-radius: 50%; cursor: pointer;
+}
+.erd-swatches button.on { border-color: var(--ink); }
+.erd-resize-line { border-color: var(--green-600) !important; }
+.erd-resize-handle { width: 10px !important; height: 10px !important; border-radius: 3px !important; background: var(--green-600) !important; border: none !important; }
+
 /* ── 관계: 연결점 / FK 컬럼 / 관계선 라벨 / 속성 패널 ── */
 .erd-handle {
     width: 12px; height: 12px; top: 22px;
@@ -150,7 +178,167 @@
     background: #fdf1ef; border: 1px solid #f0d0cb; color: #b0564a;
     font-size: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
 }
+.erd-notice.success { background: var(--green-50); border-color: var(--green-200); color: var(--green-700); }
 
+/* 저장 */
+.erd-btn-save { background: var(--green-400); border-color: var(--green-500); color: var(--green-900); font-weight: 600; }
+.erd-btn-save:hover:not(:disabled) { background: var(--green-500); }
+.erd-dirty { font-size: 11px; font-weight: 600; color: #c9776b; white-space: nowrap; }
+
+/* 저장 확인창 */
+.erd-confirm-backdrop {
+    position: absolute; inset: 0; z-index: 30;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(28, 28, 26, .25);
+}
+.erd-confirm {
+    min-width: 260px; padding: 20px 24px;
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .18); text-align: center;
+}
+.erd-confirm p { margin: 0 0 16px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.erd-confirm div { display: flex; justify-content: center; gap: 8px; }
+.erd-confirm .erd-btn { min-width: 80px; height: 34px; }
+.erd-memo { width: 100%; height: 34px; margin: -4px 0 16px; box-sizing: border-box; font-size: 13px; }
+
+/* 확인창 안내 문구 */
+.erd-confirm .erd-confirm-msg { font-size: 14px; font-weight: 500; line-height: 1.6; white-space: pre-line; }
+
+/* 머지 충돌 해결 모달 */
+.erd-confirm-backdrop.conflict { z-index: 35; }
+.erd-conflict {
+    width: min(1240px, calc(100% - 48px)); height: min(700px, calc(100% - 48px));
+    display: flex; flex-direction: column;
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .18); font-size: 12px; color: var(--ink);
+}
+.erd-conflict-head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.erd-conflict-head strong { font-size: 15px; }
+.erd-conflict-head .route { color: var(--ink-2); }
+.erd-conflict-head .count { margin-left: auto; padding: 2px 10px; border-radius: 11px; background: #fbeeea; color: #c9776b; font-weight: 700; }
+.erd-conflict-head .count.done { background: var(--green-50); color: var(--green-700); }
+.erd-conflict-body { flex: 1; min-height: 0; display: flex; }
+
+.erd-conflict-list { width: 200px; flex-shrink: 0; margin: 0; padding: 8px; list-style: none; overflow-y: auto; border-right: 1px solid var(--line); background: #fafaf7; }
+.erd-conflict-list li { display: flex; align-items: center; gap: 6px; padding: 8px 8px; border-radius: 6px; cursor: pointer; }
+.erd-conflict-list li:hover { background: #f1f1ea; }
+.erd-conflict-list li.selected { background: var(--green-50); }
+.erd-conflict-list .kind { flex-shrink: 0; padding: 0 6px; height: 18px; display: flex; align-items: center; border-radius: 9px; background: #eceee6; color: var(--ink-2); font-size: 10px; font-weight: 700; }
+.erd-conflict-list .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.erd-conflict-list .st { flex-shrink: 0; font-size: 11px; font-weight: 700; color: #c9776b; }
+.erd-conflict-list li.resolved .st { color: var(--green-700); }
+
+.erd-conflict-detail { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 12px 16px 14px; overflow-y: auto; }
+.erd-conflict-guide { margin: 0 0 10px; line-height: 1.5; color: var(--ink-3); }
+.erd-conflict-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 12px; }
+.erd-conflict-side { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.erd-conflict-side.result { border-color: var(--green-500); }
+.erd-conflict-side.result.done { box-shadow: 0 0 0 2px var(--green-200); }
+.erd-conflict-side-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 9px 12px; background: #fafaf7; border-bottom: 1px solid var(--line-soft); font-size: 13px; }
+.erd-conflict-side.result .erd-conflict-side-head { background: var(--green-50); }
+.erd-conflict-state { padding: 0 8px; height: 18px; display: flex; align-items: center; border-radius: 9px; font-size: 10px; font-weight: 700; background: #eceee6; color: var(--ink-2); }
+.erd-conflict-state.DELETE { background: #fbeeea; color: #c9776b; }
+.erd-conflict-state.ADD { background: var(--green-50); color: var(--green-700); }
+.erd-conflict-side-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 0; }
+.erd-conflict-gone { margin: 24px 12px; text-align: center; color: #c9776b; font-weight: 600; }
+.erd-conflict-field { display: flex; gap: 8px; padding: 3px 12px; border-left: 3px solid transparent; }
+.erd-conflict-field .lb { width: 64px; flex-shrink: 0; color: var(--ink-3); }
+.erd-conflict-field .val { flex: 1; min-width: 0; word-break: break-all; }
+.erd-conflict-field.changed, .erd-conflict-item.changed { background: #fff6e5; border-left-color: #e0a84a; }
+.erd-conflict-items-title { margin: 8px 12px 4px; padding-top: 8px; border-top: 1px dashed var(--line); color: var(--ink-3); font-weight: 700; }
+.erd-conflict-item { display: flex; gap: 6px; padding: 3px 12px 3px 9px; border-left: 3px solid transparent; line-height: 1.5; }
+.erd-conflict-item .mk { width: 10px; flex-shrink: 0; font-weight: 700; }
+.erd-conflict-item .tx { flex: 1; min-width: 0; word-break: break-all; }
+.erd-conflict-item.none { color: var(--ink-3); }
+.erd-conflict-item.added { background: var(--green-50); border-left-color: var(--green-500); }
+.erd-conflict-item.added .mk { color: var(--green-700); }
+.erd-conflict-item.changed .mk { color: #b27a1c; }
+.erd-conflict-item.removed { background: #fdf0ee; border-left-color: #c9776b; color: #c9776b; }
+.erd-conflict-item.removed .tx { text-decoration: line-through; }
+.erd-conflict-pick { margin: 0 12px 12px; height: 32px; }
+
+/* 줄마다 가운데 수정 칸으로 가져오는 화살표 (내 것은 › , 상대 것은 ‹ 가 줄 맨 앞에 온다) */
+.erd-conflict-arrow {
+    flex-shrink: 0; width: 20px; height: 20px; padding: 0; line-height: 1;
+    border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--green-700);
+    font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.erd-conflict-arrow:hover:not(:disabled) { background: var(--green-50); border-color: var(--green-500); }
+.erd-conflict-arrow:disabled { opacity: .4; cursor: not-allowed; }
+.erd-conflict-side.left .erd-conflict-arrow { order: 10; }   /* 내 것은 줄 맨 뒤(가운데 쪽), 상대 것은 줄 맨 앞(가운데 쪽) */
+
+/* 가운데 수정 칸 */
+.erd-conflict-hint { margin: 20px 14px; line-height: 1.6; color: var(--ink-3); text-align: center; }
+.erd-conflict-state.result { background: #eceee6; color: var(--ink-2); }
+.erd-conflict-state.result.OURS, .erd-conflict-state.result.THEIRS, .erd-conflict-state.result.CUSTOM { background: var(--green-400); color: var(--green-900); }
+.erd-conflict-edit-row { display: flex; align-items: center; gap: 8px; padding: 3px 12px; }
+.erd-conflict-edit-row .lb { width: 56px; flex-shrink: 0; color: var(--ink-3); }
+.erd-conflict-edit-row .erd-in { flex: 1; min-width: 0; height: 28px; }
+.erd-conflict-col { padding: 4px 12px 6px; border-bottom: 1px solid var(--line-soft); }
+.erd-conflict-col-main { display: flex; gap: 4px; align-items: center; }
+.erd-conflict-col-main .erd-in { height: 26px; min-width: 0; }
+.erd-conflict-col-main .c-name { flex: 1; }
+.erd-conflict-col-main .c-type { width: 86px; }
+.erd-conflict-col-main .c-len { width: 46px; }
+.erd-conflict-col-flags { display: flex; gap: 4px; margin-top: 4px; }
+.erd-conflict-flag { height: 20px; padding: 0 7px; display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink-3); font-size: 10px; font-weight: 700; cursor: pointer; }
+.erd-conflict-flag.on { background: var(--green-50); border-color: var(--green-500); color: var(--green-700); }
+.erd-conflict-flag.fk { background: #eceee6; cursor: default; }
+
+.erd-conflict-foot { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); background: #fafaf7; border-radius: 0 0 12px 12px; }
+.erd-conflict-foot .spacer { flex: 1; }
+.erd-conflict-foot .erd-btn { min-width: 72px; height: 34px; }
+
+/* 저장 이력 패널 (브랜치 + 커밋 그래프) */
+.erd-btn.on { background: var(--green-50); border-color: var(--green-500); color: var(--green-700); font-weight: 600; }
+.erd-branch-now { padding: 0 8px; height: 22px; display: flex; align-items: center; border-radius: 11px; background: var(--green-50); color: var(--green-700); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.erd-history {
+    position: absolute; top: 0; right: 0; bottom: 0; z-index: 25;
+    width: 440px; display: flex; flex-direction: column;
+    background: #fff; border-left: 1px solid var(--line);
+    box-shadow: -4px 0 16px rgba(0, 0, 0, .08); font-size: 12px; color: var(--ink);
+}
+.erd-history-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 8px; font-size: 14px; }
+.erd-branches { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 8px; }
+.erd-branch-chip { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 14px; background: #fff; overflow: hidden; }
+.erd-branch-chip button { border: none; background: none; height: 26px; padding: 0 10px; font-size: 12px; color: var(--ink-2); cursor: pointer; }
+.erd-branch-chip button:hover:not(:disabled) { background: var(--line-soft); }
+.erd-branch-chip button:disabled { cursor: not-allowed; opacity: .6; }
+.erd-branch-chip .erd-branch-del { padding: 0 8px 0 2px; color: var(--ink-3); font-size: 14px; }
+.erd-branch-chip .erd-branch-del:hover:not(:disabled) { color: #c9776b; background: none; }
+.erd-branch-chip.current { border-color: var(--green-500); background: var(--green-50); }
+.erd-branch-chip.current button { color: var(--green-700); font-weight: 700; cursor: default; }
+.erd-history-guide { margin: 0; padding: 0 14px 10px; font-size: 11px; line-height: 1.5; color: var(--ink-3); border-bottom: 1px solid var(--line-soft); }
+.erd-history-list { flex: 1; overflow-y: auto; padding: 4px 8px 12px; }
+.erd-history-empty { margin: 24px 0; text-align: center; color: var(--ink-3); }
+
+.erd-commit { display: flex; align-items: stretch; cursor: pointer; border-radius: 6px; }
+.erd-commit:hover { background: #f8f8f4; }
+.erd-commit.selected { background: var(--green-50); }
+.erd-commit-graph { flex-shrink: 0; display: block; }
+.erd-commit-text { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding-right: 6px; }
+.erd-commit-title { display: flex; align-items: center; gap: 4px; font-size: 13px; min-width: 0; }
+.erd-commit-memo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.erd-commit-memo em { font-style: normal; color: var(--ink-3); }
+.erd-commit-tag { flex-shrink: 0; padding: 0 7px; height: 18px; display: flex; align-items: center; border-radius: 9px; background: #eceee6; color: var(--ink-2); font-size: 11px; font-weight: 700; }
+.erd-commit-tag.current { background: var(--green-400); color: var(--green-900); }
+.erd-commit-meta { font-size: 11px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.erd-history-actions { padding: 10px 14px 12px; border-top: 1px solid var(--line); background: #fafaf7; }
+.erd-history-sel { margin-bottom: 8px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.erd-history-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.erd-history-row .erd-btn { flex-shrink: 0; }
+.erd-history-row .erd-in { flex: 1; height: 30px; }
+
+/* 프로젝트 미선택 / 불러오는 중 */
+.erd-overlay {
+    position: absolute; inset: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(252, 252, 249, .94);
+    font-size: 14px; color: var(--ink-2); text-align: center; padding: 0 24px;
+}
+
+/* 테이블 하단 "컬럼 추가" 버튼 */
 .erd-add-col {
     width: 100%; height: 28px;
     border: none; border-top: 1px solid var(--line-soft); background: #fafaf7;
