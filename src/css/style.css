@@ -902,6 +902,29 @@ button.grid-tree-toggle:hover { background: var(--green-50); border-color: var(-
 .std-abbr { font-family: Consolas, "D2Coding", monospace; font-size: 13px; color: var(--ink-2); }
 .std-sub  { font-size: 12px; color: var(--ink-3); }
 
+/* ═══════════════ 표준 변경 이력 ═══════════════ */
+.std-badge.info  { background: #e3eefb; color: #3b6fb0; }
+.std-badge.merge { background: #efe6f8; color: #7a4fa8; }
+.hist-period .react-datepicker-wrapper { flex: 1; min-width: 120px; }
+.hist-before { color: var(--ink-3); }
+.hist-ordr { align-self: center; font-size: 13px; color: var(--ink-2); }
+.btn-left .btn-reset:disabled { opacity: .4; cursor: default; background: #fff; }
+.hist-compare tr.hist-changed td, .board-table tr.hist-changed td { background: #fffaf0; }
+.hist-compare tr.hist-changed td:nth-child(3) { font-weight: 600; color: var(--ink); }
+.hist-guide { margin-bottom: 8px; }
+.hist-summary-title { display: flex; align-items: center; gap: 8px; margin: 20px 0 8px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.hist-summary .form-label { width: 120px; }
+.hist-summary .form-value { flex: 1; }
+.hist-pre { white-space: pre-wrap; line-height: 1.6; }
+.hist-ellipsis { display: inline-block; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.hist-link { height: 28px; padding: 0 10px; font-size: 12px; font-family: Consolas, "D2Coding", monospace; }
+.hist-prcs-items { margin-top: 8px; }
+@media (max-width: 900px) {
+    .hist-summary .form-row { flex-wrap: wrap; }
+    .hist-summary .form-label { width: 50%; }
+    .hist-summary .form-value { flex: 1 1 50%; }
+}
+
 /* ═══════════════ 시큐어코딩 점검 ═══════════════ */
 .sec-form { padding: 18px 20px; margin-bottom: 18px; background: var(--green-50); }
 .sec-form-grid { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(160px, 1fr) minmax(200px, 1.2fr) minmax(260px, 1.6fr); gap: 14px; align-items: start; }
@@ -918,7 +941,12 @@ button.grid-tree-toggle:hover { background: var(--green-50); border-color: var(-
 .board-table th.right, .board-table td.right { text-align: right; }
 .sec-fix { color: var(--chat-danger); font-weight: 600; }
 .sec-review { color: var(--chat-warn); font-weight: 600; }
-.sec-fail { padding: 12px 14px; border-radius: 10px; background: var(--chat-danger-bg); line-height: 1.6; white-space: pre-wrap; }
+.sec-fail { padding: 10px 12px; border-radius: 8px; background: var(--chat-danger-bg); color: var(--chat-danger); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sec-fail-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.sec-fail-table th, .sec-fail-table td { padding: 11px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.sec-fail-table th { width: 128px; background: #fafaf8; color: var(--ink-2, var(--ink)); font-weight: 600; white-space: nowrap; }
+.sec-fail-table td { color: var(--ink); overflow-wrap: anywhere; }
+.sec-fail-table tr:first-child th, .sec-fail-table tr:first-child td { border-top: 1px solid var(--line); }
 .sec-summary { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 12px; }
 .sec-summary > div { padding: 12px; border: 1px solid var(--line); border-radius: 10px; text-align: center; }
 .sec-summary b { display: block; font-size: 20px; color: var(--ink); }
@@ -1036,3 +1064,62 @@ button.grid-tree-toggle:hover { background: var(--green-50); border-color: var(-
     .imp-layout { grid-template-columns: minmax(0, 1fr); }
     .imp-summary { position: static; }
 }
+
+/* ── 표준용어 관리 > 코드 관리 탭 (components/std/CodeValPanel.jsx) ── */
+.code-val { margin-top: 4px; }
+.code-val-btns { margin-left: auto; display: inline-flex; gap: 6px; }
+.code-val-guide { margin: 12px 2px 0; }
+.code-val .board-card { overflow-x: auto; }
+.code-val .board-table { min-width: 640px; }
+.code-val .board-table .form-input { height: 32px; padding: 0 10px; width: 100%; min-width: 72px; }
+.code-val .board-table td:nth-child(3) .form-input { min-width: 120px; }
+.code-val .board-table td:nth-child(4) .form-input { min-width: 160px; }
+.code-val-btns .chat-btn { white-space: nowrap; }
+.code-val .board-table th .req { color: var(--chat-danger, #b5574a); margin-left: 2px; }
+.code-val .board-table input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--green-500); }
+.code-val .board-table tr.code-val-unused td { color: var(--ink-3); background: #fafaf8; }
+
+/* ── 시큐어코딩 화면 구역 제목 (views/secure/*) ── */
+.sec-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 22px 0 10px; }
+.sec-section-head h2 { margin: 0; font-size: 16px; font-weight: 700; color: var(--ink); }
+.sec-section-head h2 .std-sub { margin-left: 6px; font-weight: 400; }
+
+/* ── 알림 (components/main/NtfBell.jsx, NtfPopup.jsx) ── */
+.ntf-bell { position: relative; }
+.ntf-bell .icon-btn { position: relative; }
+.ntf-badge {
+    position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px;
+    border-radius: 999px; background: var(--chat-danger, #b5574a); color: #fff; font-size: 11px; font-weight: 700;
+    line-height: 18px; text-align: center;
+}
+.ntf-toast {
+    position: absolute; top: 46px; right: 0; z-index: 50; width: 320px; padding: 12px 14px;
+    display: grid; gap: 4px; justify-items: start; text-align: left;
+    border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+    cursor: pointer; font: inherit; color: var(--ink);
+}
+.ntf-toast-title { font-weight: 600; }
+.ntf-dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--chat-danger, #b5574a); vertical-align: middle; }
+.ntf-dot.read { background: transparent; }
+.ntf-setting .board-table input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--green-500); }
+.ntf-setting-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+/* 팝업 */
+.ntf-pop-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.ntf-pop-head .std-tabs { margin-bottom: 0; flex: 1; }
+.ntf-pop-type { width: 160px; height: 36px; }
+.ntf-pop-list { display: flex; flex-direction: column; min-height: 240px; }
+.ntf-pop-empty { padding: 48px 0; text-align: center; color: var(--ink-3); }
+.ntf-item {
+    display: flex; align-items: flex-start; gap: 10px; padding: 12px 8px;
+    border-bottom: 1px solid var(--line); cursor: pointer;
+}
+.ntf-item:hover { background: #fafaf8; }
+.ntf-item:focus-visible { outline: 2px solid var(--green-500); outline-offset: -2px; }
+.ntf-item .ntf-dot { flex: none; margin: 7px 0 0; }
+.ntf-item-body { flex: 1; min-width: 0; display: grid; gap: 3px; color: var(--ink-2, var(--ink)); }
+.ntf-item-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ntf-item.unread .ntf-item-title { font-weight: 600; color: var(--ink); }
+.ntf-item-cn { font-size: 13px; overflow-wrap: anywhere; }
+.ntf-item > .chat-btn { flex: none; }
+.ntf-more { align-self: center; margin-top: 12px; }
+.ntf-foot-info { margin-right: auto; align-self: center; }

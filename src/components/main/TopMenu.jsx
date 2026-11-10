@@ -2,6 +2,7 @@ import storeMenu from "@/js/store/store-menu.js";
 import storeProject from "@/js/store/store-project.js";
 import {useLocation} from "react-router-dom";
 import { menuTitle } from "@/js/default-menu.js";
+import NtfBell from "@/components/main/NtfBell.jsx";
 
 export default function SideBar() {
     const location = useLocation();
@@ -28,7 +29,7 @@ export default function SideBar() {
                 </select>
                 <button className="icon-btn" title="프로젝트 목록 다시 불러오기" onClick={() => storeProject.reload()}>↻</button>
             </div>
-            <button className="icon-btn" title="알림">🔔</button>
+            <NtfBell/>
         </div>
     )
 }

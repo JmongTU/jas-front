@@ -2,29 +2,29 @@ import { useRef, useState } from "react";
 import apiCall from "@/js/api-call.js";
 import Grid from '@/components/grid.jsx'
 import { Input, Select, FormProvider } from "@/components/InputForm.jsx"
-import StdBadge, { SRC_OPTIONS, STTS_OPTIONS } from "@/components/std/StdBadge.jsx"
+import StdBadge, { STTS_OPTIONS } from "@/components/std/StdBadge.jsx"
 import ProjectRequired from "@/components/std/ProjectRequired.jsx"
 import { UploadModal, WordFormModal, useStdManager } from "@/components/std/StdEditModals.jsx"
+import { dmnLabel, dmnTitle } from "@/js/std-domain.js"
 
 /* 표준단어 관리 (UID_DST_DIC_001) : 단어 관리 / 유사어 / 폐기 단어
-   표준관리자는 자체 표준 단어를 등록 · 수정 · 삭제하고 엑셀로 일괄 등록한다 (원천 사전은 조회만) */
+   선택한 프로젝트의 자체 표준(JAS)만 본다. 공통 표준(기후부 · 환경공단 · 행정안전부 · 2차)은 공통표준 조회 메뉴에서 본다
+   표준관리자는 자체 표준 단어를 등록 · 수정 · 삭제하고 엑셀로 일괄 등록한다 */
 const TABS = [
     { id: 'word', label: '단어 관리', apiUrl: '/std/word' },
     { id: 'synonym', label: '유사어', apiUrl: '/std/synonym' },
     { id: 'deprecated', label: '폐기 단어', apiUrl: '/std/word' },
 ];
 
-const SRC_HEADER = { title: '출처', field: 'srcSeNm' };
-
 const WORD_HEADERS = [
-    SRC_HEADER,
     { title: '단어명', field: 'wordNm' },
     { title: '영문명', field: 'engNm' },
     { title: '영문약어', field: 'engAbbrNm', render: (row) => <span className="std-abbr">{row.engAbbrNm}</span> },
     { title: '형태', field: 'wordSe', render: (row) => row.frmWordYn === 'Y' ? `${row.wordSe} · 형식단어` : row.wordSe },
     {
+        // 분류어가 같은 자체 도메인 → AMT (금액(15))
         title: '도메인', field: 'dmnNm',
-        render: (row) => row.dmnAbbr ? `${row.dmnAbbr} (${row.dmnNm})` : (row.dmnNm || '-'),
+        render: (row) => <span title={dmnTitle(row)}>{row.dmnAbbr ? `${row.dmnAbbr} (${dmnLabel(row)})` : (dmnLabel(row) || '-')}</span>,
     },
     {
         title: '등록자', field: 'creatrNm',
@@ -49,7 +49,6 @@ const SYNONYM_HEADERS = [
 ];
 
 const DEPRECATED_HEADERS = [
-    SRC_HEADER,
     { title: '단어명', field: 'wordNm' },
     { title: '영문약어', field: 'engAbbrNm', render: (row) => <span className="std-abbr">{row.engAbbrNm}</span> },
     {
@@ -64,16 +63,16 @@ const DEPRECATED_HEADERS = [
 
 const HEADERS = { word: WORD_HEADERS, synonym: SYNONYM_HEADERS, deprecated: DEPRECATED_HEADERS };
 
-/* 관리 열 : 자체 표준 행에만 수정 · 삭제 */
+/* 관리 열 : 수정 · 삭제 */
 function actionHeader(onEdit, onDelete) {
     return {
         title: '관리', field: '_action', className: 'center',
-        render: (row) => row.srcSe === 'JAS' ? (
+        render: (row) => (
             <span className="std-row-btns">
                 <button type="button" className="chat-btn" onClick={(e) => { e.stopPropagation(); onEdit(row); }}>수정</button>
                 <button type="button" className="chat-btn danger" onClick={(e) => { e.stopPropagation(); onDelete(row); }}>삭제</button>
             </span>
-        ) : <span className="std-sub">원천</span>,
+        ),
     };
 }
 
@@ -124,17 +123,12 @@ function WordManageView() {
                 {/* ───────── 제목 영역 ───────── */}
                 <div className="board-title">
                     <h1>표준단어 관리</h1>
-                    <p>선택한 프로젝트의 자체 표준과 원천 표준사전(기후부 · 환경공단 · 행정안전부 · 2차)의 표준단어를 조회합니다. 최대 1,000건까지 표시합니다.</p>
+                    <p>선택한 프로젝트의 자체 표준단어를 조회합니다. 공통 표준은 공통표준 조회 메뉴에서 봅니다. 최대 1,000건까지 표시합니다.</p>
                 </div>
 
                 {/* ───────── 검색조건 영역 ───────── */}
                 <FormProvider data={param} setData={setParam} className="board-search">
                     <div className="search-row" onKeyDown={(e) => e.key === 'Enter' && search()}>
-                        <div>
-                            <label className="search-label">출처</label>
-                            <Select id="srcSe" placeholder="전체 출처" options={SRC_OPTIONS}
-                                    disabled={tab === 'synonym'}/>
-                        </div>
                         <div>
                             <label className="search-label">상태</label>
                             <Select id="sttsCd" placeholder="전체 상태" options={STTS_OPTIONS}

@@ -2,26 +2,29 @@ import { useEffect, useRef, useState } from "react";
 import Grid from '@/components/grid.jsx'
 import apiCall from "@/js/api-call.js";
 import { Input, Select, FormProvider } from "@/components/InputForm.jsx"
-import StdBadge, { SRC_OPTIONS } from "@/components/std/StdBadge.jsx"
+import StdBadge from "@/components/std/StdBadge.jsx"
 import ProjectRequired from "@/components/std/ProjectRequired.jsx"
 import { TermFormModal, UploadModal, useStdManager } from "@/components/std/StdEditModals.jsx"
+import CodeValPanel from "@/components/std/CodeValPanel.jsx"
+import { dmnLabel, dmnTitle } from "@/js/std-domain.js"
 
-/* 표준용어 관리 (UID_DST_DIC_002) : 용어 관리 / 도메인 관리
-   표준관리자는 자체 표준 용어를 등록 · 수정 · 삭제하고 엑셀로 일괄 등록한다 (구성 단어 · 도메인 · 데이터 타입 확인) */
+/* 표준용어 관리 (UID_DST_DIC_002) : 용어 관리 / 도메인 관리 / 코드 관리
+   선택한 프로젝트의 자체 표준(JAS)만 본다. 공통 표준은 공통표준 조회 메뉴에서 본다
+   표준관리자는 자체 표준 용어를 등록 · 수정 · 삭제하고 엑셀로 일괄 등록한다 (구성 단어 · 도메인 · 데이터 타입 확인)
+   코드 관리는 코드성 용어(도메인 CD)의 코드값을 관리한다 (자체 표준만) */
 const TABS = [
     { id: 'term', label: '용어 관리', apiUrl: '/std/term' },
     { id: 'domain', label: '도메인 관리', apiUrl: '/std/domain' },
+    { id: 'code', label: '코드 관리' },
 ];
 
-const SRC_HEADER = { title: '출처', field: 'srcSeNm' };
 const YN_MARK = (yn) => yn === 'Y' ? '●' : '';
 
 const TERM_HEADERS = [
-    SRC_HEADER,
     { title: '표준용어명', field: 'termNm' },
     { title: '영문약어', field: 'engAbbrNm', render: (row) => <span className="std-abbr">{row.engAbbrNm}</span> },
     { title: '구성 단어', field: 'cmpsWordNm', render: (row) => row.cmpsWordNm || '-' },
-    { title: '도메인', field: 'dmnAbbr', render: (row) => row.dmnAbbr ? `${row.dmnAbbr} (${row.dmnNm})` : '-' },
+    { title: '도메인', field: 'dmnAbbr', render: (row) => <span title={dmnTitle(row)}>{row.dmnAbbr ? `${row.dmnAbbr} (${dmnLabel(row)})` : (dmnLabel(row) || '-')}</span> },
     { title: '데이터 타입', field: 'dataType', render: (row) => <span className="std-abbr">{row.dataType || '-'}</span> },
     { title: '개인정보', field: 'prvcYn', className: 'center', render: (row) => YN_MARK(row.prvcYn) },
     { title: '암호화', field: 'encptYn', className: 'center', render: (row) => YN_MARK(row.encptYn) },
@@ -29,8 +32,7 @@ const TERM_HEADERS = [
 ];
 
 const DOMAIN_HEADERS = [
-    SRC_HEADER,
-    { title: '도메인명', field: 'dmnNm' },
+    { title: '도메인명', field: 'dmnNm', render: (row) => <span title={dmnTitle(row)}>{dmnLabel(row)}</span> },
     { title: '그룹', field: 'dmnGroupNm', render: (row) => row.dmnGroupNm || '-' },
     { title: '분류어', field: 'dmnAbbr', render: (row) => <span className="std-abbr">{row.dmnAbbr || '-'}</span> },
     { title: '데이터 타입', field: 'dataType', render: (row) => <span className="std-abbr">{row.dataType}</span> },
@@ -40,16 +42,16 @@ const DOMAIN_HEADERS = [
 
 const HEADERS = { term: TERM_HEADERS, domain: DOMAIN_HEADERS };
 
-/* 관리 열 : 자체 표준 행에만 수정 · 삭제 */
+/* 관리 열 : 수정 · 삭제 */
 function actionHeader(onEdit, onDelete) {
     return {
         title: '관리', field: '_action', className: 'center',
-        render: (row) => row.srcSe === 'JAS' ? (
+        render: (row) => (
             <span className="std-row-btns">
                 <button type="button" className="chat-btn" onClick={(e) => { e.stopPropagation(); onEdit(row); }}>수정</button>
                 <button type="button" className="chat-btn danger" onClick={(e) => { e.stopPropagation(); onDelete(row); }}>삭제</button>
             </span>
-        ) : <span className="std-sub">원천</span>,
+        ),
     };
 }
 
@@ -64,20 +66,21 @@ function TermManageView() {
     const [totalCnt, setTotalCnt] = useState(0);
     const [modal, setModal] = useState(null);       // { type: 'term', term } | { type: 'upload' }
     const gridRef = useRef(null);
+    const codeRef = useRef(null);
     const isManager = useStdManager();
+    const isCode = tab === 'code';
 
     const currentTab = TABS.find((t) => t.id === tab);
 
-    // 도메인 선택지는 선택한 출처의 도메인 (출처를 바꾸면 도메인 선택은 비운다)
+    // 도메인 선택지 : 이 프로젝트의 자체 도메인
     useEffect(() => {
-        apiCall.get('/std/domain', { srcSe: param.srcSe }, (res) => {
-            setDomainOptions(res.map((d) => ({ value: d.dmnId, label: d.dmnAbbr ? `${d.dmnNm} (${d.dmnAbbr})` : d.dmnNm })));
+        apiCall.get('/std/domain', { srcSe: 'JAS' }, (res) => {
+            setDomainOptions(res.map((d) => ({ value: d.dmnId, label: `${dmnLabel(d)}${d.dmnAbbr ? ` (${d.dmnAbbr})` : ''}` })));
         });
-        setParam((prev) => ({ ...prev, dmnId: "" }));
-    }, [param.srcSe]);
+    }, []);
 
     function search() {
-        gridRef.current.doSearch();
+        (isCode ? codeRef : gridRef).current.doSearch();
     }
 
     function reset() {
@@ -107,16 +110,12 @@ function TermManageView() {
                 {/* ───────── 제목 영역 ───────── */}
                 <div className="board-title">
                     <h1>표준용어 관리</h1>
-                    <p>선택한 프로젝트의 표준단어 조합으로 생성된 표준용어와 도메인 매핑을 조회합니다. 최대 1,000건까지 표시합니다.</p>
+                    <p>선택한 프로젝트의 표준단어 조합으로 만든 자체 표준용어와 도메인을 조회합니다. 공통 표준은 공통표준 조회 메뉴에서 봅니다. 최대 1,000건까지 표시합니다.</p>
                 </div>
 
                 {/* ───────── 검색조건 영역 ───────── */}
                 <FormProvider data={param} setData={setParam} className="board-search">
                     <div className="search-row" onKeyDown={(e) => e.key === 'Enter' && search()}>
-                        <div>
-                            <label className="search-label">출처</label>
-                            <Select id="srcSe" placeholder="전체 출처" options={SRC_OPTIONS}/>
-                        </div>
                         <div>
                             <label className="search-label">도메인</label>
                             <Select id="dmnId" placeholder="전체 도메인" options={domainOptions}
@@ -124,7 +123,7 @@ function TermManageView() {
                         </div>
                         <div>
                             <label className="search-label">검색어</label>
-                            <Input id="keyword" placeholder={tab === 'term' ? '용어명 / 영문약어 입력' : '도메인명 / 약어 입력'}/>
+                            <Input id="keyword" placeholder={tab === 'domain' ? '도메인명 / 약어 입력' : '용어명 / 영문약어 입력'}/>
                         </div>
                     </div>
                 </FormProvider>
@@ -155,15 +154,20 @@ function TermManageView() {
                 </div>
 
                 {/* ───────── 목록 영역 ───────── */}
-                <Grid
-                    key={tab}
-                    headers={headers}
-                    apiUrl={currentTab.apiUrl}
-                    param={param}
-                    pagination={10}
-                    ref={gridRef}
-                    onLoad={(rows) => setTotalCnt(rows.length)}
-                />
+                {isCode ? (
+                    <CodeValPanel keyword={param.keyword} isManager={isManager} ref={codeRef}
+                                  onLoad={(rows) => setTotalCnt(rows.length)}/>
+                ) : (
+                    <Grid
+                        key={tab}
+                        headers={headers}
+                        apiUrl={currentTab.apiUrl}
+                        param={param}
+                        pagination={10}
+                        ref={gridRef}
+                        onLoad={(rows) => setTotalCnt(rows.length)}
+                    />
+                )}
             </div>
 
             {modal?.type === 'term' && <TermFormModal term={modal.term} onClose={() => setModal(null)} onSaved={afterSave}/>}
