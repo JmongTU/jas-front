@@ -469,12 +469,31 @@ a.logo:focus-visible { outline: 2px solid var(--green-500); outline-offset: 2px;
 /* 바로 아래 단계만 펼친다 (3depth 는 2depth 그룹에 올렸을 때) */
 .nav-group:hover > .nav-sub { max-height: 500px; }
 .nav-group:hover > .nav-parent .arrow { transform: rotate(90deg); }
+/* 마우스가 지나가기만 할 때는 펼치지 않는다 : 잠깐(0.35초) 머물러야 펼친다
+   (바로 펼치면 아래 메뉴가 밀려 내려가서, 아래 메뉴를 누르러 가던 커서가 위 그룹 안에 갇힌다)
+   마우스를 치우면 바로 접는다 */
+.nav-group:not(.open):hover > .nav-sub,
+.nav-group:not(.open):hover > .nav-parent .arrow { transition-delay: .35s; }
 /* 지금 화면이 들어 있는 그룹 · 직접 펼친 그룹은 마우스를 치워도 펼쳐 둔다 */
 .nav-group.open > .nav-sub { max-height: 500px; }
 .nav-group.open > .nav-parent .arrow { transform: rotate(90deg); }
 .nav-parent[role="button"] { cursor: pointer; }
 .nav-group.active-inside > .nav-parent { color: var(--green-700); font-weight: 600; }
 .nav-sub .nav-sub { margin-left: 14px; }
+
+/* ───────── 1단계 (대시보드 · 데이터표준 · 소스 보안 · ERD 에디터 ...) : 아이콘 + 굵은 제목 ─────────
+   기본은 1단계만 보인다. 마우스를 올리면 펼치고, 누르거나 지금 화면이 들어 있는 영역은 펼친 채로 둔다 */
+.nav-item.nav-top {
+    padding: 10px 12px; margin-bottom: 2px;
+    font-size: 14px; font-weight: 700; color: var(--ink);
+    letter-spacing: -.01em;
+}
+.nav-item.nav-top.active,
+.nav-top-group.active-inside > .nav-top { color: var(--green-700); }
+.nav-top-group:hover > .nav-sub { max-height: 1000px; }
+.nav-top-group.open > .nav-sub { max-height: none; overflow: visible; margin-bottom: 6px; }
+.nav-top-group.open > .nav-parent .arrow { transform: rotate(90deg); }
+.nav-top-group > .nav-sub { margin-left: 14px; }
 
 /* 하위 항목 (nav-item 을 그대로 재사용하되 크기만 축소) */
 .nav-sub .nav-item {

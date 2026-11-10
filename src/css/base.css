@@ -144,5 +144,7 @@ body {
 .ic-config::before  { content: "⚙️"; }
 .ic-chat::before      { content: "💬"; }
 .ic-book::before      { content: "📖"; }
+.ic-std::before       { content: "📚"; }
+.ic-shield::before    { content: "🛡️"; }
 
 a {text-decoration: none;}

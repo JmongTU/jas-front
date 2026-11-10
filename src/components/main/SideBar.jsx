@@ -49,8 +49,7 @@ export default function SideBar() {
                 <span>짜스</span>
             </NavLink>
 
-            <div className="nav-scroll">
-                <div className="nav-label">메뉴</div>
+            <nav className="nav-scroll" aria-label="메뉴">
                 {
                     menuTreeList
                         .filter((item) => item.leftMenuYn === 'Y')
@@ -58,7 +57,7 @@ export default function SideBar() {
                             <MenuNode key={item.menuId} node={item} />
                         ))
                 }
-            </div>
+            </nav>
             <div className="sidebar-foot" ref={footRef}>
                 {userOpen && (
                     <div className="user-popover">
@@ -89,7 +88,17 @@ function containsPath(node, pathname) {
     return node.menuUrl === pathname || (node.childrows || []).some((child) => containsPath(child, pathname));
 }
 
-function MenuNode({ node }) {
+/* 메뉴 아이콘 (아이콘이 없는 메뉴는 그리지 않는다) */
+function MenuIcon({ icon }) {
+    return icon ? <span className={`ic ic-${icon}`}></span> : null;
+}
+
+/* 메뉴 한 개
+   - 화면 있음 · 하위 없음 : 메뉴 항목
+   - 하위 있음             : 접고 펼치는 묶음. 지금 화면이 안에 있거나 직접 누르면 펼친다
+   1단계(대시보드 · 데이터표준 · 소스 보안 ...)는 굵은 제목 모양이고, 기본은 1단계만 보인다
+   아이콘은 메뉴에 지정된 것만 그린다 (지금은 1단계만 지정) */
+function MenuNode({ node, depth = 1 }) {
     const { pathname } = useLocation();
     const [toggle, setToggle] = useState({ path: null, open: false });
     const children = (node.childrows || []).filter((c) => c.leftMenuYn === 'Y');
@@ -99,29 +108,34 @@ function MenuNode({ node }) {
         return (
             <NavLink
                 to={node.menuUrl}
-                className={({ isActive }) => "nav-item" + (isActive ? " active" : "")}
+                className={({ isActive }) => "nav-item" + (depth === 1 ? " nav-top" : "") + (isActive ? " active" : "")}
             >
-                <span className={`ic ic-${node.icon}`}></span> {node.menuNm}
+                <MenuIcon icon={node.icon}/> {node.menuNm}
             </NavLink>
         );
     }
 
     if (hasChildren) {
-        // 지금 화면이 이 그룹 안이면 펼쳐 둔다 (마우스를 치워도 접히지 않게). 부모를 누르면 접기 / 펼치기
-        // 직접 접고 펼친 상태는 그 화면에서만 유지하고, 다른 화면으로 가면 다시 현재 위치 기준으로 정한다
+        // 마우스를 올리면 잠깐 펼치고(CSS), 누르면 펼친 채로 고정한다 (다시 누르면 고정 해제)
+        // 지금 화면이 들어 있는 그룹은 늘 펼쳐 두고 눌러도 닫지 않는다
+        // 직접 고정한 상태는 그 화면에서만 유지하고, 다른 화면으로 가면 다시 현재 위치 기준으로 정한다
         const activeInside = containsPath(node, pathname);
-        const open = toggle.path === pathname ? toggle.open : activeInside;
+        const pinned = toggle.path === pathname && toggle.open;
+        const open = activeInside || pinned;
+        const press = () => {
+            if (!activeInside) setToggle({ path: pathname, open: !pinned });
+        };
         return (
-            <div className={"nav-group" + (open ? " open" : "") + (activeInside ? " active-inside" : "")}>
-                <div className="nav-item nav-parent" role="button" tabIndex={0} aria-expanded={open}
-                     onClick={() => setToggle({ path: pathname, open: !open })}
-                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setToggle({ path: pathname, open: !open }))}>
-                    <span className={`ic ic-${node.icon}`}></span> {node.menuNm}
+            <div className={"nav-group" + (depth === 1 ? " nav-top-group" : "") + (open ? " open" : "") + (activeInside ? " active-inside" : "")}>
+                <div className={"nav-item nav-parent" + (depth === 1 ? " nav-top" : "")} role="button" tabIndex={0} aria-expanded={open}
+                     onClick={press}
+                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), press())}>
+                    <MenuIcon icon={node.icon}/> {node.menuNm}
                     <span className="arrow">›</span>
                 </div>
                 <div className="nav-sub">
                     {children.map((child) => (
-                        <MenuNode key={child.menuId} node={child} />
+                        <MenuNode key={child.menuId} node={child} depth={depth + 1} />
                     ))}
                 </div>
             </div>
