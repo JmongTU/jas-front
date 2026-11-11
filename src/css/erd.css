@@ -204,6 +204,87 @@
 /* 확인창 안내 문구 */
 .erd-confirm .erd-confirm-msg { font-size: 14px; font-weight: 500; line-height: 1.6; white-space: pre-line; }
 
+/* 머지 위치 비교 : 위치가 다른 테이블을 브랜치 색으로 구분하고, 우측 상단에서 따를 위치를 고른다 */
+.erd-table.cmp { outline: 3px solid var(--cmp); outline-offset: 3px; }
+.erd-subject.cmp { outline: 4px solid var(--cmp); outline-offset: 3px; }
+.erd-subject .erd-cmp-badge { top: -36px; left: -4px; }
+.erd-cmp-badge {
+    position: absolute; top: -34px; left: -3px; height: 26px; padding: 0 4px 0 10px;
+    display: flex; align-items: center; gap: 8px; border-radius: 13px 13px 0 0;
+    background: var(--cmp); color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap;
+    pointer-events: auto;   /* 복사본(클릭 불가 노드) 위에서도 버튼은 눌린다 */
+}
+.erd-cmp-apply {
+    height: 20px; padding: 0 9px; border: none; border-radius: 10px;
+    background: #fff; color: var(--cmp); font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.erd-cmp-apply:hover { filter: brightness(.94); box-shadow: 0 0 0 2px rgba(255, 255, 255, .6); }
+.react-flow__node.erd-ghost { opacity: .9; }
+
+/* 툴바 안의 한꺼번에 정하기 줄 */
+.erd-cmp-bar { flex-basis: 100%; display: flex; align-items: center; gap: 6px; padding-top: 6px; border-top: 1px dashed var(--line); }
+.erd-cmp-bar-msg { margin-right: 4px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.erd-cmp-all { border-color: var(--c); color: var(--c); font-weight: 700; }
+.erd-cmp-all:hover:not(:disabled) { background: var(--c); color: #fff; }
+
+/* 커밋 비교 모달 (충돌 해결 모달의 틀을 그대로 쓴다) */
+.erd-compare-summary { display: flex; gap: 6px; margin-left: auto; margin-right: 4px; }
+.erd-compare-chip { padding: 2px 10px; border-radius: 11px; font-style: normal; font-size: 11px; font-weight: 700; }
+.erd-compare-chip.ADD, .erd-compare-state.ADD { background: var(--green-50); color: var(--green-700); }
+.erd-compare-chip.MODIFY, .erd-compare-state.MODIFY { background: #fff3dc; color: #b27a1c; }
+.erd-compare-chip.DELETE, .erd-compare-state.DELETE { background: #fbeeea; color: #c9776b; }
+.erd-compare-chip.MOVE, .erd-compare-state.MOVE { background: #eceee6; color: var(--ink-2); }
+.erd-compare-state { flex-shrink: 0; padding: 0 7px; height: 18px; display: flex; align-items: center; border-radius: 9px; font-size: 10px; font-weight: 700; }
+.erd-compare-close { margin-left: 4px; }
+.erd-compare-empty { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--ink-3); font-size: 13px; }
+.erd-compare-left { width: 240px; flex-shrink: 0; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: #fafaf7; }
+.erd-compare-left .erd-conflict-list { width: auto; flex: 1; border-right: none; }
+.erd-compare-filter { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 8px 0; }
+.erd-compare-filter button { height: 22px; padding: 0 9px; border: 1px solid var(--line); border-radius: 11px; background: #fff; color: var(--ink-2); font-size: 11px; font-weight: 700; cursor: pointer; }
+.erd-compare-filter button.on { background: var(--green-50); border-color: var(--green-500); color: var(--green-700); }
+.erd-compare-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.erd-conflict-side.compare .erd-conflict-side-body { padding-bottom: 12px; }
+.erd-commit.comparing { background: #fff6e5; }
+.erd-history-comparing { background: #fff6e5; }
+
+/* 커밋 비교 : ERD 나란히 보기 */
+.erd-compare-tabs { display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: #eceee6; }
+.erd-compare-tabs button { height: 26px; padding: 0 12px; border: none; border-radius: 6px; background: none; color: var(--ink-2); font-size: 12px; font-weight: 700; cursor: pointer; }
+.erd-compare-tabs button.on { background: #fff; color: var(--green-700); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.erd-compare-erd { padding: 10px 12px 12px; }
+.erd-diff { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.erd-diff-legend { display: flex; align-items: center; gap: 14px; padding: 0 2px 8px; font-size: 11px; font-weight: 700; color: var(--ink-2); }
+.erd-diff-legend span { display: flex; align-items: center; gap: 5px; }
+.erd-diff-legend i { width: 12px; height: 12px; border-radius: 3px; }
+.erd-diff-fit { margin-left: auto; height: 24px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-size: 11px; font-weight: 700; color: var(--ink-2); cursor: pointer; }
+.erd-diff-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.erd-diff-pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.erd-diff-title { padding: 7px 12px; background: #fafaf7; border-bottom: 1px solid var(--line-soft); font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.erd-diff-box { flex: 1; min-height: 0; position: relative; background: #fcfcf9; }
+.erd-diff-box .react-flow__attribution { display: none; }
+
+.erd-dt { width: 230px; background: #fff; border: 1.5px solid #c9ccc2; border-radius: 8px; box-shadow: 0 1px 4px rgba(0, 0, 0, .08); font-size: 11px; color: var(--ink); overflow: hidden; }
+.erd-dt.has-diff { border: 2.5px solid var(--dc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dc) 22%, transparent); }
+.erd-dt-handle { width: 6px; height: 6px; opacity: 0; }
+.erd-dt-head { padding: 6px 8px; background: #f1f3ea; border-bottom: 1px solid var(--line-soft); }
+.erd-dt-head .nm { display: flex; align-items: center; gap: 6px; }
+.erd-dt-head .nm b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.erd-dt-head .lg { margin-top: 1px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.erd-dt-badge { flex-shrink: 0; padding: 0 6px; height: 16px; display: flex; align-items: center; border-radius: 8px; background: var(--dc); color: #fff; font-style: normal; font-size: 10px; font-weight: 700; }
+.erd-dt-col { display: flex; align-items: center; gap: 6px; height: 20px; padding: 0 8px; border-left: 3px solid transparent; }
+.erd-dt-col .k { width: 16px; flex-shrink: 0; font-size: 9px; font-weight: 700; color: var(--green-700); }
+.erd-dt-col .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.erd-dt-col .t { flex-shrink: 0; color: var(--ink-3); }
+.erd-dt-col.none { color: var(--ink-3); }
+.erd-dt-col.added { background: var(--green-50); border-left-color: var(--green-500); }
+.erd-dt-col.changed { background: #fff6e5; border-left-color: #e0a84a; }
+.erd-dt-col.removed { background: #fdf0ee; border-left-color: #c9776b; color: #c9776b; text-decoration: line-through; }
+.erd-dt-edge-label { position: absolute; padding: 0 4px; border-radius: 4px; background: #fcfcf9; font-size: 10px; font-weight: 700; pointer-events: none; }
+
+.erd-ds { width: 100%; height: 100%; box-sizing: border-box; border: 2px solid; border-radius: 14px; }
+.erd-ds.has-diff { outline: 4px solid var(--dc); outline-offset: 3px; }
+.erd-ds-head { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 12px 12px 0 0; font-size: 12px; }
+
 /* 머지 충돌 해결 모달 */
 .erd-confirm-backdrop.conflict { z-index: 35; }
 .erd-conflict {
@@ -236,6 +317,7 @@
 .erd-conflict-side.result.done { box-shadow: 0 0 0 2px var(--green-200); }
 .erd-conflict-side-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 9px 12px; background: #fafaf7; border-bottom: 1px solid var(--line-soft); font-size: 13px; }
 .erd-conflict-side.result .erd-conflict-side-head { background: var(--green-50); }
+.erd-conflict-branch { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .erd-conflict-state { padding: 0 8px; height: 18px; display: flex; align-items: center; border-radius: 9px; font-size: 10px; font-weight: 700; background: #eceee6; color: var(--ink-2); }
 .erd-conflict-state.DELETE { background: #fbeeea; color: #c9776b; }
 .erd-conflict-state.ADD { background: var(--green-50); color: var(--green-700); }
@@ -256,6 +338,10 @@
 .erd-conflict-item.removed { background: #fdf0ee; border-left-color: #c9776b; color: #c9776b; }
 .erd-conflict-item.removed .tx { text-decoration: line-through; }
 .erd-conflict-pick { margin: 0 12px 12px; height: 32px; }
+.erd-conflict-swatch { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; border: 1px solid rgba(0, 0, 0, .15); }
+.erd-conflict-palette { display: flex; flex-wrap: wrap; gap: 6px; }
+.erd-conflict-palette button { width: 20px; height: 20px; padding: 0; border: 2px solid transparent; border-radius: 50%; cursor: pointer; }
+.erd-conflict-palette button.on { border-color: var(--ink); }
 
 /* 줄마다 가운데 수정 칸으로 가져오는 화살표 (내 것은 › , 상대 것은 ‹ 가 줄 맨 앞에 온다) */
 .erd-conflict-arrow {

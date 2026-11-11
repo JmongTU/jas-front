@@ -14,10 +14,11 @@ const LANE_PAD = 12;
 export default function ErdHistoryPanel({
     branches, commits, loading, busy,
     currentBranchId, currentHeadId,
-    onClose, onSwitchBranch, onDeleteBranch, onRestore, onCreateBranch, onMerge,
+    onClose, onSwitchBranch, onDeleteBranch, onRestore, onCreateBranch, onMerge, onCompare, onCompareParent,
 }) {
     const [selectedId, setSelectedId] = useState(null);
     const [naming, setNaming] = useState(false);
+    const [comparingId, setComparingId] = useState(null);   // "다른 커밋과 비교" 로 기준을 잡아 둔 커밋 : 다음에 누르는 커밋과 비교한다
     const [branchName, setBranchName] = useState('');
 
     const { rows, laneCount } = useMemo(() => layoutCommits(commits), [commits]);
@@ -37,7 +38,15 @@ export default function ErdHistoryPanel({
 
     const selected = commits.find((c) => c.historyId === selectedId) ?? null;
 
+    const comparing = commits.find((c) => c.historyId === comparingId) ?? null;
+
     const select = (commit) => {
+        // 비교 대상을 고르는 중이면 이 커밋과 기준 커밋을 비교한다
+        if (comparing && commit.historyId !== comparing.historyId) {
+            onCompare(comparing, commit);
+            setComparingId(null);
+            return;
+        }
         setSelectedId(commit.historyId);
         setNaming(false);
         setBranchName('');
@@ -93,7 +102,7 @@ export default function ErdHistoryPanel({
                     return (
                         <div
                             key={commit.historyId}
-                            className={"erd-commit" + (commit.historyId === selectedId ? " selected" : "")}
+                            className={"erd-commit" + (commit.historyId === selectedId ? " selected" : "") + (commit.historyId === comparingId ? " comparing" : "")}
                             style={{ height: ROW_H }}
                             onClick={() => select(commit)}
                         >
@@ -140,7 +149,16 @@ export default function ErdHistoryPanel({
                 })}
             </div>
 
-            {selected && (
+            {comparing && (
+                <div className="erd-history-actions erd-history-comparing">
+                    <div className="erd-history-sel"><b>v{comparing.version}</b> {comparing.memo || ''} 와 비교할 다른 커밋을 목록에서 눌러 주세요.</div>
+                    <div className="erd-history-row">
+                        <Button className="erd-btn" onClick={() => setComparingId(null)}>비교 취소</Button>
+                    </div>
+                </div>
+            )}
+
+            {selected && !comparing && (
                 <div className="erd-history-actions">
                     <div className="erd-history-sel">
                         <b>v{selected.version}</b> {selected.memo || ''}
@@ -170,6 +188,18 @@ export default function ErdHistoryPanel({
                                 onClick={() => onRestore(selected)}
                             >이 버전 불러오기</Button>
                             <Button className="erd-btn" disabled={busy} onClick={() => setNaming(true)}>여기서 브랜치 만들기</Button>
+                            <Button
+                                className="erd-btn"
+                                disabled={busy || !selected.parentId}
+                                title={selected.parentId ? "이 커밋이 이전 커밋에서 무엇을 바꿨는지 봅니다" : "첫 커밋이라 이전 커밋이 없습니다"}
+                                onClick={() => onCompareParent(selected)}
+                            >이전 커밋과 비교</Button>
+                            <Button
+                                className="erd-btn"
+                                disabled={busy}
+                                title="목록에서 다른 커밋을 골라 두 커밋의 차이를 봅니다"
+                                onClick={() => setComparingId(selected.historyId)}
+                            >다른 커밋과 비교</Button>
                             <Button
                                 className="erd-btn"
                                 disabled={busy || selected.historyId === currentHeadId}

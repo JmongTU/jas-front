@@ -15,6 +15,7 @@ import TableNode from "@/components/erd/TableNode.jsx";
 import SubjectNode from "@/components/erd/SubjectNode.jsx";
 import ErdHistoryPanel from "@/components/erd/ErdHistoryPanel.jsx";
 import ErdConflictModal from "@/components/erd/ErdConflictModal.jsx";
+import ErdCompareModal from "@/components/erd/ErdCompareModal.jsx";
 import RelationEdge from "@/components/erd/RelationEdge.jsx";
 import { ErdContext } from "@/components/erd/ErdContext.jsx";
 import { DIALECTS, GRID_SIZE, createColumn, createTableNode, createSubjectNode } from "@/js/erdConst.js";
@@ -26,6 +27,9 @@ import {
 // nodeTypes / edgeTypes 는 컴포넌트 밖에 고정 (안에서 만들면 렌더마다 새로 그려진다)
 const nodeTypes = { table: TableNode, subject: SubjectNode };
 const edgeTypes = { relation: RelationEdge };
+
+// 머지 때 양쪽이 서로 다른 곳으로 옮긴 테이블을 구분하는 색 (현재 브랜치 / 합쳐 들어오는 브랜치)
+const CMP_COLORS = { ours: '#2f7de1', theirs: '#e8890c' };
 
 const HISTORY_LIMIT = 100;     // Undo 최대 단계
 const EDIT_MERGE_MS = 1000;    // 같은 칸을 이 시간 안에 계속 고치면 Undo 한 단계로 합친다
@@ -60,6 +64,8 @@ function ErdCanvas() {
     const [ask, setAsk] = useState(null);                         // 확인창 : { message, onOk }
     const [conflictState, setConflictState] = useState(null);     // 머지 충돌 해결창 : { commit, label, branchId, headCommitId, conflicts } — 반영을 누르기 전에는 아무것도 바꾸지 않는다
     const [conflictBusy, setConflictBusy] = useState(false);
+    const [compareState, setCompareState] = useState(null);       // 두 커밋 비교창 : { from, to, note, changes, loading } — 보기만 한다 (아무것도 바꾸지 않는다)
+    const [posCompare, setPosCompare] = useState(null);           // 머지 때 양쪽이 다르게 바꾼 테이블 위치 / 주제 영역 : { items:[{kind:'table'|'subject', id, name, ours, theirs}], oursName, theirsName } — 정하기 전에는 저장하지 못한다
     const [historyLoading, setHistoryLoading] = useState(false);
     const [restoringId, setRestoringId] = useState(null);        // 불러오는 중인 이력
 
@@ -75,12 +81,14 @@ function ErdCanvas() {
     const erdMetaRef = useRef(erdMeta);
     erdMetaRef.current = erdMeta;
     const confirmOpenRef = useRef(confirmOpen);
-    confirmOpenRef.current = confirmOpen || !!ask || !!conflictState;
+    confirmOpenRef.current = confirmOpen || !!ask || !!conflictState || !!compareState;
     const historyOpenRef = useRef(historyOpen);
     historyOpenRef.current = historyOpen;
     const historyReqRef = useRef(0);        // 이력 목록 요청 번호 (프로젝트를 바꾸면 이전 응답은 버린다)
     const pendingMergeRef = useRef(null);
     pendingMergeRef.current = pendingMerge;
+    const posCompareRef = useRef(null);
+    posCompareRef.current = posCompare;
     const restoredFromRef = useRef(null);   // 저장 이력에서 불러온 버전 (저장 메모의 기본값으로 쓴다)
 
     // 상단에서 선택한 프로젝트 : 이 프로젝트의 ERD 를 불러오고, 저장도 이 프로젝트로 한다
@@ -144,6 +152,67 @@ function ErdCanvas() {
         lastEditRef.current = { key, at: now };
     }, [pushHistory]);
 
+    // 양쪽이 다르게 바꾼 테이블 위치 / 주제 영역을 한쪽(ours / theirs) 것으로 맞춘다. ids 가 없으면 모두. Ctrl+Z 로 되돌릴 수 있다
+    //   테이블은 위치만, 주제 영역은 위치와 크기를 그 쪽 것으로 한다 (이름 / 색은 충돌 해결창에서 정한다)
+    const applyPositions = useCallback((side, ids = null) => {
+        const compare = posCompareRef.current;
+        if (!compare) return;
+
+        const targets = new Map(compare.items.filter((item) => !ids || ids.includes(item.id)).map((item) => [item.id, item]));
+        if (targets.size === 0) return;
+
+        pushHistory();
+        setNodes((nds) => nds.map((n) => {
+            const item = targets.get(n.id);
+            if (!item) return n;
+
+            const value = item[side];
+            if (item.kind === 'table') return { ...n, position: { x: value.posX, y: value.posY } };
+            return {
+                ...n,
+                position: { x: value.posX, y: value.posY },
+                width: value.width, height: value.height, measured: { width: value.width, height: value.height },
+            };
+        }));
+
+        const rest = compare.items.filter((item) => !targets.has(item.id));
+        setPosCompare(rest.length > 0 ? { ...compare, items: rest } : null);
+        notify(`'${side === 'ours' ? compare.oursName : compare.theirsName}' 쪽으로 적용했습니다. (Ctrl+Z 로 되돌리기)`, 'success');
+    }, [pushHistory, notify]);
+
+    // ───────── 머지 위치 비교 ─────────
+    //   위치가 다른 테이블 / 다르게 바뀐 주제 영역은 현재 브랜치 것(실제 노드)과 합쳐 들어오는 브랜치 것(표시용 복사본)을 색을 달리해 두 벌로 보여 준다.
+    //   복사본은 화면에만 그리고 nodes 상태 / 저장 내용에는 들어가지 않는다
+    const displayNodes = useMemo(() => {
+        if (!posCompare) return nodes;
+
+        const items = new Map(posCompare.items.map((item) => [item.id, item]));
+        const ghosts = [];
+        const real = nodes.map((n) => {
+            const item = items.get(n.id);
+            if (!item) return n;
+
+            const theirs = item.theirs;
+            const theirsNode = item.kind === 'subject'
+                ? { width: theirs.width, height: theirs.height, measured: { width: theirs.width, height: theirs.height }, data: n.data }
+                : { data: n.data };
+
+            ghosts.push({
+                ...n,
+                ...theirsNode,
+                id: `${n.id}::cmp`,
+                position: { x: theirs.posX, y: theirs.posY },
+                selected: false, draggable: false, selectable: false, connectable: false, deletable: false, focusable: false,
+                className: 'erd-ghost',
+            });
+            const last = ghosts[ghosts.length - 1];
+            last.data = { ...last.data, compare: { label: posCompare.theirsName, color: CMP_COLORS.theirs, onApply: () => applyPositions('theirs', [n.id]) } };
+
+            return { ...n, data: { ...n.data, compare: { label: posCompare.oursName, color: CMP_COLORS.ours, onApply: () => applyPositions('ours', [n.id]) } } };
+        });
+        return [...real, ...ghosts];
+    }, [nodes, posCompare, applyPositions]);
+
     // 새 테이블 이름(NEW_TABLE_n)의 번호가 화면에 있는 테이블과 겹치지 않게 이어서 센다
     //   (불러오기 / 이력 복원 / 실행취소처럼 테이블 구성이 한꺼번에 바뀔 때마다 다시 센다)
     const recount = useCallback((graphNodes) => {
@@ -167,6 +236,7 @@ function ErdCanvas() {
         if (!prev) return;
         restoredFromRef.current = null;   // 되돌렸으면 "이력에서 복원" 메모를 기본값으로 쓰지 않는다
         setPendingMerge(null);            // 머지 결과를 되돌렸으면 머지 커밋으로 저장하지 않는다
+        setPosCompare(null);
         futureRef.current.push(currentGraph());
         restore(prev);
     }, [restore]);
@@ -582,6 +652,7 @@ function ErdCanvas() {
         setSavedSig(graphSignature(graph.nodes, graph.edges, nextDialect));
         restoredFromRef.current = null;
         setPendingMerge(null);
+        setPosCompare(null);
         recount(graph.nodes);
     }, [syncHistorySize, recount]);
 
@@ -631,6 +702,7 @@ function ErdCanvas() {
         historyReqRef.current += 1;
         setHistoryOpen(false);     // 저장 이력은 프로젝트마다 다르다
         setConflictState(null);    // 풀던 충돌도 그 프로젝트의 것이다
+        setCompareState(null);
         setHistoryGraph({ branches: [], commits: [] });
         setHistoryLoading(false);
         resetGraph({ nodes: [], edges: [], dialect: null, erdId: null });
@@ -711,6 +783,7 @@ function ErdCanvas() {
                 applySnapshot(snap, nextDialect);
                 restoredFromRef.current = res.version;
                 setPendingMerge(null);
+                setPosCompare(null);
                 notify(`v${res.version} 을 불러왔습니다. 저장하면 새 버전으로 기록됩니다. (Ctrl+Z 로 되돌리기)`, 'success');
             },
             (err) => {
@@ -795,8 +868,17 @@ function ErdCanvas() {
         applySnapshot(snap, snap.dialect && DIALECTS[snap.dialect] ? snap.dialect : dialectRef.current);
         restoredFromRef.current = null;
         setPendingMerge({ commitId: res.sourceCommitId, label });
+
+        // 양쪽이 같은 테이블을 서로 다른 곳으로 옮겼거나 같은 주제 영역을 다르게 바꿨으면 둘 다 보여 주고 따를 쪽을 고르게 한다
+        const diffs = [
+            ...(res.positionDiffs ?? []).map((d) => ({ kind: 'table', id: d.tableId, name: d.name, ours: d.ours, theirs: d.theirs })),
+            ...(res.subjectDiffs ?? []).map((d) => ({ kind: 'subject', id: d.subjectId, name: d.name, ours: d.ours, theirs: d.theirs })),
+        ];
+        setPosCompare(diffs.length > 0 ? { items: diffs, oursName: erdMetaRef.current.branchNm, theirsName: label } : null);
+
         const warning = res.warnings?.length > 0 ? ` ⚠ ${res.warnings.join(' / ')}` : '';
-        notify(`'${label}' 을 합친 결과를 불러왔습니다. 확인한 뒤 저장하면 머지 커밋이 됩니다.${warning}`, res.warnings?.length > 0 ? 'error' : 'success');
+        const compare = diffs.length > 0 ? ` 위치 / 크기가 다른 항목 ${diffs.length}개 : 각 이름표의 '이 쪽 적용' 으로 따를 쪽을 골라 주세요.` : '';
+        notify(`'${label}' 을 합친 결과를 불러왔습니다. 확인한 뒤 저장하면 머지 커밋이 됩니다.${compare}${warning}`, res.warnings?.length > 0 ? 'error' : 'success');
     }, [applySnapshot, notify]);
 
     // 선택한 커밋의 변경을 현재 브랜치에 합친다 : 서버가 3-way 로 합친 결과를 계산해 주면 화면에 올려 놓고,
@@ -862,6 +944,37 @@ function ErdCanvas() {
         });
     }, [historyGraph.branches, applyMergeResult, loadErd, loadHistory, notify]);
 
+    // 두 커밋의 차이를 보여 준다 : 오래된 쪽(버전 번호가 작은 쪽)이 이전, 나중 것이 이후. 서버에는 아무것도 바꾸지 않는다
+    const compareCommits = useCallback((a, b, note = null) => {
+        const [from, to] = a.version <= b.version ? [a, b] : [b, a];
+        const targetProjectId = loadedProjectRef.current;
+        if (targetProjectId == null) return;
+
+        setCompareState({ from, to, note, changes: null, loading: true });
+        apiCall.get('/erd/history/compare', { projectId: targetProjectId, fromId: from.historyId, toId: to.historyId },
+            (res) => {
+                if (targetProjectId !== loadedProjectRef.current) return;
+                setCompareState((cur) => (cur && cur.from.historyId === from.historyId && cur.to.historyId === to.historyId
+                    ? { ...cur, changes: res.changes ?? [], fromSnapshot: res.fromSnapshot, toSnapshot: res.toSnapshot, loading: false }
+                    : cur));
+            },
+            (err) => {
+                setCompareState(null);
+                notify(err?.message || '커밋을 비교하지 못했습니다.');
+            },
+        );
+    }, [notify]);
+
+    // 커밋이 바로 이전 커밋에서 무엇을 바꿨는지 : 머지 커밋은 현재 브랜치 쪽 부모(첫 번째 부모)와 비교한다
+    const compareWithParent = useCallback((commit) => {
+        const parent = historyGraph.commits.find((c) => c.historyId === commit.parentId);
+        if (!parent) {
+            notify('첫 커밋이라 비교할 이전 커밋이 없습니다.');
+            return;
+        }
+        compareCommits(parent, commit, commit.mergeParentId ? '(머지 커밋이라 현재 브랜치 쪽 이전 커밋과 비교합니다)' : null);
+    }, [historyGraph.commits, compareCommits, notify]);
+
     // 충돌 해결창에서 정한 대로 다시 합친다 : 모두 풀렸으면 결과를 화면에 올리고 닫는다
     //   resolutions : 충돌 id → 'OURS' / 'THEIRS' (그 쪽 그대로) 또는 테이블 객체 (컬럼을 골라 합치거나 직접 고친 결과)
     const resolveConflicts = useCallback((state, resolutions) => {
@@ -924,6 +1037,7 @@ function ErdCanvas() {
                 setSavedSig(signatureAtSave);   // 저장하는 동안 더 고친 내용은 계속 "저장 안 됨" 으로 남는다
                 restoredFromRef.current = null;
                 setPendingMerge(null);
+                setPosCompare(null);
                 notify('저장하였습니다.', 'success');
                 if (historyOpenRef.current) loadHistory();   // 열려 있는 이력 목록에 방금 저장한 버전을 보여 준다
             },
@@ -941,6 +1055,10 @@ function ErdCanvas() {
         const problem = validateGraph(nodesRef.current);
         if (problem) {
             notify(problem);
+            return;
+        }
+        if (posCompareRef.current) {
+            notify("양쪽이 다르게 옮긴 테이블 / 주제 영역이 있습니다. 이름표의 '이 쪽 적용' 으로 정하거나 상단에서 닫은 뒤 저장해 주세요.");
             return;
         }
         setMemo(pendingMergeRef.current ? `'${pendingMergeRef.current.label}' 머지` : (restoredFromRef.current ? `v${restoredFromRef.current} 복원` : ''));
@@ -973,6 +1091,7 @@ function ErdCanvas() {
                     setConfirmOpen(false);
                     setAsk(null);
                     setConflictState(null);
+                    setCompareState(null);
                 }
                 return;
             }
@@ -1038,7 +1157,7 @@ function ErdCanvas() {
                 </datalist>
 
                 <ReactFlow
-                    nodes={nodes}
+                    nodes={displayNodes}
                     edges={edges}
                     nodeTypes={nodeTypes}
                     edgeTypes={edgeTypes}
@@ -1117,6 +1236,21 @@ function ErdCanvas() {
                                 {Object.entries(DIALECTS).map(([key, d]) => <option key={key} value={key}>{d.label}</option>)}
                             </select>
                         </label>
+
+                        {/* 머지 때 양쪽이 다르게 바꾼 테이블 위치 / 주제 영역 : 각 이름표에서 하나씩 정하거나, 여기서 한꺼번에 정한다 */}
+                        {posCompare && (
+                            <div className="erd-cmp-bar">
+                                <span className="erd-cmp-bar-msg">
+                                    위치가 다른 {[
+                                        posCompare.items.some((i) => i.kind === 'table') && `테이블 ${posCompare.items.filter((i) => i.kind === 'table').length}개`,
+                                        posCompare.items.some((i) => i.kind === 'subject') && `주제 영역 ${posCompare.items.filter((i) => i.kind === 'subject').length}개`,
+                                    ].filter(Boolean).join(' · ')}
+                                </span>
+                                <Button className="erd-btn erd-cmp-all" style={{ '--c': CMP_COLORS.ours }} onClick={() => applyPositions('ours')}>모두 '{posCompare.oursName}' 쪽</Button>
+                                <Button className="erd-btn erd-cmp-all" style={{ '--c': CMP_COLORS.theirs }} onClick={() => applyPositions('theirs')}>모두 '{posCompare.theirsName}' 쪽</Button>
+                                <Button className="erd-btn" title="지금 위치를 그대로 쓰고 비교를 끝냅니다" onClick={() => setPosCompare(null)}>닫기</Button>
+                            </div>
+                        )}
                     </Panel>
 
                     {relation && relParent && relChild && (
@@ -1245,6 +1379,20 @@ function ErdCanvas() {
                     />
                 )}
 
+                {/* 두 커밋 비교 : 달라진 테이블 / 관계 / 주제 영역을 이전 · 이후로 나란히 보여 준다 */}
+                {compareState && (
+                    <ErdCompareModal
+                        from={compareState.from}
+                        to={compareState.to}
+                        note={compareState.note}
+                        changes={compareState.changes}
+                        fromSnapshot={compareState.fromSnapshot}
+                        toSnapshot={compareState.toSnapshot}
+                        loading={compareState.loading}
+                        onClose={() => setCompareState(null)}
+                    />
+                )}
+
                 {/* 저장 이력 : 브랜치 + 커밋 그래프. 커밋 버전을 불러오면 화면에만 올라오고, 저장해야 기록된다 */}
                 {historyOpen && (
                     <ErdHistoryPanel
@@ -1260,6 +1408,8 @@ function ErdCanvas() {
                         onRestore={restoreHistory}
                         onCreateBranch={createBranch}
                         onMerge={mergeCommit}
+                        onCompare={compareCommits}
+                        onCompareParent={compareWithParent}
                     />
                 )}
 

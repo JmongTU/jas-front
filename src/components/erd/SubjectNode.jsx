@@ -30,9 +30,16 @@ function SubjectNode({ id, data, selected }) {
                 handleClassName="erd-resize-handle"
             />
             <div
-                className={"erd-subject" + (selected ? " selected" : "")}
-                style={{ background: withAlpha(data.color, 0.13), borderColor: withAlpha(data.color, 0.9) }}
+                className={"erd-subject" + (selected ? " selected" : "") + (data.compare ? " cmp" : "")}
+                style={{ background: withAlpha(data.color, 0.13), borderColor: withAlpha(data.color, 0.9), ...(data.compare ? { '--cmp': data.compare.color } : {}) }}
             >
+                {/* 머지 때 양쪽이 다르게 바꾼 주제 영역 : 어느 브랜치 것인지 색과 이름으로 표시 */}
+                {data.compare && (
+                    <div className="erd-cmp-badge">
+                        <span>⎇ {data.compare.label}</span>
+                        <button type="button" className="nodrag nopan erd-cmp-apply" onClick={data.compare.onApply}>이 쪽 적용</button>
+                    </div>
+                )}
                 <div className="erd-subject-head" style={{ background: withAlpha(data.color, 0.38) }}>
                     <input
                         className="nodrag nopan erd-in erd-subject-name"

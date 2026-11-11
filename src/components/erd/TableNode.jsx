@@ -7,7 +7,17 @@ function TableNode({ id, data, selected }) {
     const { updateTable, updateColumn, addColumn, removeColumn, typeListId } = useErd();
 
     return (
-        <div className={"erd-table" + (selected ? " selected" : "")}>
+        <div
+            className={"erd-table" + (selected ? " selected" : "") + (data.compare ? " cmp" : "")}
+            style={data.compare ? { '--cmp': data.compare.color } : undefined}
+        >
+            {/* 머지 때 위치가 다른 테이블 : 어느 브랜치의 위치인지 색과 이름으로 표시 */}
+            {data.compare && (
+                <div className="erd-cmp-badge">
+                    <span>⎇ {data.compare.label}</span>
+                    <button type="button" className="nodrag nopan erd-cmp-apply" onClick={data.compare.onApply}>이 쪽 적용</button>
+                </div>
+            )}
             {/* 관계선 연결점 : 여기서 다른 테이블로 끌면 이 테이블이 부모, 놓은 테이블이 자식이 된다 */}
             <Handle type="source" position={Position.Left} id="l" className="erd-handle" title="끌어서 다른 테이블과 관계 연결" />
             <Handle type="source" position={Position.Right} id="r" className="erd-handle" title="끌어서 다른 테이블과 관계 연결" />
