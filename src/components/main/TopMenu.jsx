@@ -1,20 +1,17 @@
 import storeMenu from "@/js/store/store-menu.js";
 import storeProject from "@/js/store/store-project.js";
 import {useLocation} from "react-router-dom";
-// 메뉴에 등록되지 않은 고정 화면의 제목
-const DEFAULT_TITLES = {
-    '/main/MyPage': '마이페이지',
-};
+import { menuTitle } from "@/js/default-menu.js";
 
 export default function SideBar() {
     const location = useLocation();
-    const menuInfo = storeMenu.getMenuInfo(location.pathname);
+    const menuList = storeMenu.getMenuList();
     const projectList = storeProject.useProjectList();
     const selectedProjectId = storeProject.useSelectedProjectId();
 
     return (
         <div className="topbar">
-            <div className="page-title">{menuInfo?.menuNm ?? DEFAULT_TITLES[location.pathname] ?? ''}</div>
+            <div className="page-title">{menuTitle(location.pathname, menuList)}</div>
             <div className="topbar-project">
                 <select
                     className="topbar-select"

@@ -1,5 +1,6 @@
 import axios from "axios";
 import storeSession from "@/js/store/store-session.js"
+import { store } from "@/js/store/store.js"
 
 const axiosInstance = axios.create({
     baseURL: import.meta.env.VITE_API_BASE_URL,
@@ -25,6 +26,11 @@ axiosInstance.interceptors.request.use((config) => {
     const token = storeSession.getToken();
     if (token) {
         config.headers["Authorization"] = `Bearer ${token}`;
+    }
+    // 상단에서 선택한 프로젝트 : 표준사전 조회 · 신청 · 검증 · 가져오기의 기준 (store-project 는 api-call 을 import 해서 store 를 직접 읽는다)
+    const projectId = store.getState().get("selectedProjectId");
+    if (projectId != null) {
+        config.headers["X-Project-Id"] = projectId;
     }
     return config;
 });
@@ -97,7 +103,7 @@ export default {
         let url = path + "?";
         if (para instanceof Object) {
             for (let property in para) {
-                url += `${property}=${para[property]}&`;
+                url += `${encodeURIComponent(property)}=${encodeURIComponent(para[property])}&`;
             }
         }
 
@@ -111,11 +117,13 @@ export default {
             .then((response) => doResponse(path, response, onSuccess, onFail, para))
             .catch((error) => doError(error, onFail, para));
     },
-    post: function (path, para, onSuccess, onFail) {
+    // options : axios 설정 덮어쓰기 (예: 오래 걸리는 일괄 처리 { timeout: 120000 })
+    post: function (path, para, onSuccess, onFail, options = {}) {
         if (checkSession() === false) return;
 
         path = "/api" + path;
         const config = {
+            ...options,
             ...HEADER_JSON(),
             ...PARAMETER(path, para, onSuccess, onFail)
         };
@@ -152,6 +160,33 @@ export default {
         axiosInstance
             .delete(path, config)
             .then((response) => doResponse(path, response, onSuccess, onFail, para))
+            .catch((error) => doError(error, onFail, para));
+    },
+    // 파일 업로드 : formData(FormData) 를 multipart 로 보낸다
+    upload: function (path, formData, onSuccess, onFail) {
+        if (checkSession() === false) return;
+
+        path = "/api" + path;
+        axiosInstance
+            .post(path, formData, { timeout: 120000 })
+            .then((response) => doResponse(path, response, onSuccess, onFail, formData))
+            .catch((error) => doError(error, onFail, formData));
+    },
+    // 파일 다운로드 : 응답을 파일로 저장한다 (인증 헤더가 필요해 a 링크 대신 axios 로 받는다)
+    download: function (path, para, fileNm, onFail) {
+        if (checkSession() === false) return;
+
+        path = "/api" + path;
+        axiosInstance
+            .get(path, { params: para, responseType: "blob" })
+            .then((response) => {
+                const url = URL.createObjectURL(response.data);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = fileNm;
+                link.click();
+                URL.revokeObjectURL(url);
+            })
             .catch((error) => doError(error, onFail, para));
     },
     write: function (path, para, onSuccess, onFail) {

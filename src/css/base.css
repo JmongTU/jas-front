@@ -143,6 +143,9 @@ body {
 .ic-calendar::before  { content: "📅"; }
 .ic-config::before    { content: "⚙️"; }
 .ic-chat::before      { content: "💬"; }
+.ic-book::before      { content: "📖"; }
+.ic-std::before       { content: "📚"; }
+.ic-shield::before    { content: "🛡️"; }
 .ic-erd::before       { content: "🗃️"; }
 
 a {text-decoration: none;}
