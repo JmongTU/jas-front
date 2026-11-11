@@ -19,24 +19,14 @@
 }
 .erd-btn:hover:not(:disabled) { background: var(--line-soft); }
 .erd-btn:disabled { opacity: .4; cursor: not-allowed; }
-.erd-palette {
-    height: 30px; padding: 0 10px; display: flex; align-items: center;
-    border: 1px dashed var(--green-500); border-radius: 8px;
-    background: var(--green-50); color: var(--green-700);
-    font-size: 12px; font-weight: 600; cursor: grab; user-select: none; white-space: nowrap;
-}
+/* 테이블 추가 버튼 : 다른 버튼과 같은 모양 (div 라서 글자만 가운데 맞춘다) */
+.erd-add-table { display: flex; align-items: center; user-select: none; }
 .erd-sep { width: 1px; height: 20px; background: var(--line); margin: 0 2px; }
 .erd-check { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
 .erd-select {
     height: 30px; border: 1px solid var(--line); border-radius: 8px;
     background: #fff; font-size: 12px; padding: 0 6px; color: var(--ink);
 }
-.erd-hint {
-    font-size: 11px; color: var(--ink-3);
-    background: rgba(255, 255, 255, .92); border: 1px solid var(--line);
-    border-radius: 8px; padding: 4px 12px;
-}
-
 /* ── 테이블 노드 ── */
 .erd-table {
     width: 700px; background: #fff;
@@ -200,6 +190,10 @@
 .erd-confirm div { display: flex; justify-content: center; gap: 8px; }
 .erd-confirm .erd-btn { min-width: 80px; height: 34px; }
 .erd-memo { width: 100%; height: 34px; margin: -4px 0 16px; box-sizing: border-box; font-size: 13px; }
+
+/* PDF 내보내기 옵션 */
+.erd-confirm .erd-export-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 12px; font-size: 13px; }
+.erd-confirm .erd-confirm-note, .erd-confirm p.erd-export-note { margin: 0 0 16px; max-width: 300px; font-size: 12px; font-weight: 400; line-height: 1.6; color: var(--ink-3); }
 
 /* 확인창 안내 문구 */
 .erd-confirm .erd-confirm-msg { font-size: 14px; font-weight: 500; line-height: 1.6; white-space: pre-line; }

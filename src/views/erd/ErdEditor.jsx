@@ -11,6 +11,7 @@ import apiCall from "@/js/api-call.js";
 import storeProject from "@/js/store/store-project.js";
 import storeMenu from "@/js/store/store-menu.js";
 import { fromServer, toPayload, graphSignature, validateGraph } from "@/js/erdMapper.js";
+import { exportErdPdf, PAPER_OPTIONS, stamp } from "@/js/erdExport.js";
 import TableNode from "@/components/erd/TableNode.jsx";
 import SubjectNode from "@/components/erd/SubjectNode.jsx";
 import ErdHistoryPanel from "@/components/erd/ErdHistoryPanel.jsx";
@@ -55,7 +56,6 @@ function ErdCanvas() {
     const [confirmOpen, setConfirmOpen] = useState(false);   // "저장하시겠습니까?" 확인창
     const [savedSig, setSavedSig] = useState(() => graphSignature([], [], 'postgresql'));   // 마지막으로 불러오거나 저장한 내용
     const [linkDrag, setLinkDrag] = useState(null);   // 관계선을 끌고 있는 중 : { edgeId, origin, fixed, point, snapped }
-    const [historySize, setHistorySize] = useState({ undo: 0, redo: 0 });
     const [memo, setMemo] = useState('');                       // 저장할 때 남기는 메모
     const [historyOpen, setHistoryOpen] = useState(false);       // 저장 이력 패널
     const [historyGraph, setHistoryGraph] = useState({ branches: [], commits: [] });   // 브랜치 목록 + 커밋 그래프
@@ -64,6 +64,10 @@ function ErdCanvas() {
     const [ask, setAsk] = useState(null);                         // 확인창 : { message, onOk }
     const [conflictState, setConflictState] = useState(null);     // 머지 충돌 해결창 : { commit, label, branchId, headCommitId, conflicts } — 반영을 누르기 전에는 아무것도 바꾸지 않는다
     const [conflictBusy, setConflictBusy] = useState(false);
+    const [exportOpen, setExportOpen] = useState(false);          // PDF 내보내기 옵션창
+    const [exportPaper, setExportPaper] = useState('A3');
+    const [exportScope, setExportScope] = useState('ALL');       // 'ALL' = 전체, 아니면 내보낼 주제 영역 id
+    const [exporting, setExporting] = useState(false);
     const [compareState, setCompareState] = useState(null);       // 두 커밋 비교창 : { from, to, note, changes, loading } — 보기만 한다 (아무것도 바꾸지 않는다)
     const [posCompare, setPosCompare] = useState(null);           // 머지 때 양쪽이 다르게 바꾼 테이블 위치 / 주제 영역 : { items:[{kind:'table'|'subject', id, name, ours, theirs}], oursName, theirsName } — 정하기 전에는 저장하지 못한다
     const [historyLoading, setHistoryLoading] = useState(false);
@@ -81,12 +85,13 @@ function ErdCanvas() {
     const erdMetaRef = useRef(erdMeta);
     erdMetaRef.current = erdMeta;
     const confirmOpenRef = useRef(confirmOpen);
-    confirmOpenRef.current = confirmOpen || !!ask || !!conflictState || !!compareState;
+    confirmOpenRef.current = confirmOpen || !!ask || !!conflictState || !!compareState || exportOpen;
     const historyOpenRef = useRef(historyOpen);
     historyOpenRef.current = historyOpen;
     const historyReqRef = useRef(0);        // 이력 목록 요청 번호 (프로젝트를 바꾸면 이전 응답은 버린다)
     const pendingMergeRef = useRef(null);
     pendingMergeRef.current = pendingMerge;
+    const exportingRef = useRef(false);
     const posCompareRef = useRef(null);
     posCompareRef.current = posCompare;
     const restoredFromRef = useRef(null);   // 저장 이력에서 불러온 버전 (저장 메모의 기본값으로 쓴다)
@@ -130,17 +135,12 @@ function ErdCanvas() {
     useEffect(() => () => clearTimeout(noticeTimerRef.current), []);
 
     // ───────── Undo / Redo ─────────
-    const syncHistorySize = useCallback(() => {
-        setHistorySize({ undo: pastRef.current.length, redo: futureRef.current.length });
-    }, []);
-
     const pushHistory = useCallback((snapshot = currentGraph()) => {
         pastRef.current.push(snapshot);
         if (pastRef.current.length > HISTORY_LIMIT) pastRef.current.shift();
         futureRef.current = [];
         lastEditRef.current = { key: null, at: 0 };
-        syncHistorySize();
-    }, [syncHistorySize]);
+    }, []);
 
     // 입력창에서 글자를 칠 때마다 Undo 단계가 쌓이지 않도록 같은 칸의 연속 수정은 합친다
     const commitEdit = useCallback((key) => {
@@ -228,8 +228,7 @@ function ErdCanvas() {
         setNodes(graph.nodes);
         setEdges(graph.edges);
         recount(graph.nodes);
-        syncHistorySize();
-    }, [syncHistorySize, recount]);
+    }, [recount]);
 
     const undo = useCallback(() => {
         const prev = pastRef.current.pop();
@@ -639,7 +638,6 @@ function ErdCanvas() {
         pastRef.current = [];
         futureRef.current = [];
         lastEditRef.current = { key: null, at: 0 };
-        syncHistorySize();
 
         const nextDialect = graph.dialect && DIALECTS[graph.dialect] ? graph.dialect : dialectRef.current;
         setNodes(graph.nodes);
@@ -654,7 +652,7 @@ function ErdCanvas() {
         setPendingMerge(null);
         setPosCompare(null);
         recount(graph.nodes);
-    }, [syncHistorySize, recount]);
+    }, [recount]);
 
     // branchId 가 없으면 main 브랜치. 브랜치를 바꿔 불러올 때는 branchId 를 준다
     const loadErd = useCallback((targetProjectId, branchId = null, onDone = null) => {
@@ -1048,6 +1046,86 @@ function ErdCanvas() {
         );
     }, [notify, loadHistory]);
 
+    // PDF 범위 선택지 : 전체 + 주제 영역마다 (그 안의 테이블 수 포함)
+    const exportScopeOptions = useMemo(() => {
+        if (!exportOpen) return [{ value: 'ALL', label: '전체' }];
+        const subjects = nodes.filter((n) => n.type === 'subject');
+        const tables = nodes.filter((n) => n.type === 'table');
+        return [
+            { value: 'ALL', label: '전체' },
+            ...subjects.map((subject) => ({
+                value: subject.id,
+                label: `${subject.data.name || '(이름 없음)'} (테이블 ${tables.filter((t) => subjectIdOf(t, subjects) === subject.id).length}개)`,
+            })),
+        ];
+    }, [nodes, exportOpen]);
+
+    // ERD 를 PDF 로 내보낸다 : 지금 화면의 내용(저장하지 않은 변경 포함)을 그대로 그린다
+    const exportPdf = useCallback(async () => {
+        if (exportingRef.current) return;
+
+        // 범위 : 전체, 또는 주제 영역 하나(그 안의 테이블과 그 테이블끼리의 관계만)
+        const allNodes = nodesRef.current;
+        const subjectNodes = allNodes.filter((n) => n.type === 'subject');
+        const scopeSubject = exportScope === 'ALL' ? null : subjectNodes.find((n) => n.id === exportScope) ?? null;
+
+        let scopeNodes = allNodes;
+        let scopeEdges = edgesRef.current;
+        if (scopeSubject) {
+            const inside = allNodes.filter((n) => n.type === 'table' && subjectIdOf(n, subjectNodes) === scopeSubject.id);
+            if (inside.length === 0) {
+                notify('이 주제 영역에는 테이블이 없습니다.');
+                return;
+            }
+            const ids = new Set([scopeSubject.id, ...inside.map((n) => n.id)]);
+            scopeNodes = [scopeSubject, ...inside];
+            scopeEdges = edgesRef.current.filter((e) => ids.has(e.source) && ids.has(e.target));
+        }
+
+        const tableNodes = scopeNodes.filter((n) => n.type === 'table');
+        if (tableNodes.length === 0) {
+            notify('내보낼 테이블이 없습니다.');
+            return;
+        }
+
+        exportingRef.current = true;
+        setExporting(true);
+        try {
+            const project = storeProject.getSelectedProject();
+            const projectNm = project?.projectNm ?? '프로젝트';
+            const now = new Date();
+            const counts = scopeSubject
+                ? [`주제 영역 ${scopeSubject.data.name || '(이름 없음)'}`, `테이블 ${tableNodes.length}개`, `관계 ${scopeEdges.length}개`]
+                : [
+                    `테이블 ${tableNodes.length}개`,
+                    `관계 ${edgesRef.current.length}개`,
+                    `주제 영역 ${subjectNodes.length}개`,
+                ];
+
+            await exportErdPdf({
+                nodes: scopeNodes,
+                edges: scopeEdges,
+                paper: exportPaper,
+                fileName: `ERD_${projectNm}${scopeSubject ? `_${scopeSubject.data.name || '주제영역'}` : ''}_${erdMetaRef.current.branchNm ?? 'main'}_${stamp(now)}.pdf`.replace(/[\\/:*?"<>|\s]+/g, '_'),
+                meta: {
+                    title: `ERD · ${projectNm}`,
+                    subtitle: `${erdMetaRef.current.branchNm ? `브랜치 ${erdMetaRef.current.branchNm} · ` : ''}${counts.join(' · ')}`,
+                    right: [
+                        `출력 ${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
+                        dirtyRef.current ? '※ 저장되지 않은 변경 포함' : '',
+                    ].filter(Boolean),
+                },
+            });
+            setExportOpen(false);
+            notify('PDF 로 내보냈습니다.', 'success');
+        } catch (err) {
+            notify(err?.message || 'PDF 를 만들지 못했습니다.');
+        } finally {
+            exportingRef.current = false;
+            setExporting(false);
+        }
+    }, [exportPaper, exportScope, notify]);
+
     // 저장 버튼 / Ctrl+S : 입력 내용을 먼저 확인하고, 문제가 없을 때만 "저장하시겠습니까?" 를 묻는다
     //   (캔버스에서는 브라우저 기본 confirm 대신 화면 안의 확인창을 쓴다 : 닫은 뒤 휠 확대/축소가 잠시 먹통이 되는 일이 있어서)
     const requestSave = useCallback(() => {
@@ -1092,6 +1170,7 @@ function ErdCanvas() {
                     setAsk(null);
                     setConflictState(null);
                     setCompareState(null);
+                    if (!exportingRef.current) setExportOpen(false);
                 }
                 return;
             }
@@ -1134,9 +1213,6 @@ function ErdCanvas() {
         updateSubject, removeSubject, beginEdit,
     }), [updateTable, updateColumn, addColumn, removeColumn, startRelationDrag, linkDragEdgeId, updateSubject, removeSubject, beginEdit]);
 
-    const hasTableSelection = nodes.some((n) => n.selected && n.type === 'table');
-    const hasSelection = nodes.some((n) => n.selected) || edges.some((e) => e.selected);
-
     // 관계선 하나만 선택했을 때 오른쪽 위에 속성 패널을 보여 준다
     const selectedEdges = edges.filter((e) => e.selected);
     const relation = selectedEdges.length === 1 ? selectedEdges[0] : null;
@@ -1157,6 +1233,7 @@ function ErdCanvas() {
                 </datalist>
 
                 <ReactFlow
+                    className="erd-canvas-main"
                     nodes={displayNodes}
                     edges={edges}
                     nodeTypes={nodeTypes}
@@ -1203,30 +1280,37 @@ function ErdCanvas() {
                             title={erdMeta.erdId ? "저장할 때마다 남은 이전 버전 보기" : "저장하면 이력이 생깁니다"}
                             onClick={toggleHistory}
                         >🕘 저장 이력</Button>
+                        <Button
+                            className="erd-btn"
+                            disabled={loading || projectId == null || !nodes.some((n) => n.type === 'table') || !!posCompare}
+                            title={posCompare ? "위치를 정한 뒤에 내보낼 수 있습니다" : "지금 화면의 ERD 를 PDF 로 저장합니다"}
+                            onClick={() => setExportOpen(true)}
+                        >📄 PDF</Button>
                         {erdMeta.branchNm && <span className="erd-branch-now" title="지금 작업 중인 브랜치">⎇ {erdMeta.branchNm}</span>}
                         {dirty && <span className="erd-dirty">{pendingMerge ? `● 저장되지 않은 머지 (${pendingMerge.label})` : '● 저장되지 않은 변경'}</span>}
                         <span className="erd-sep" />
+                        {/* 테이블 추가 : 누르면 화면 가운데에 추가하고, 캔버스로 끌어다 놓으면 놓은 자리에 추가한다 */}
                         <div
-                            className="erd-palette"
+                            className="erd-btn erd-add-table"
+                            role="button"
+                            tabIndex={0}
                             draggable
-                            title="캔버스로 끌어다 놓으면 테이블이 만들어집니다"
+                            title="누르면 화면 가운데에 추가됩니다. 캔버스로 끌어다 놓으면 놓은 자리에 추가됩니다."
+                            onClick={addTableAtCenter}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    addTableAtCenter();
+                                }
+                            }}
                             onDragStart={(e) => {
                                 e.dataTransfer.setData(DRAG_MIME, 'table');
                                 e.dataTransfer.effectAllowed = 'move';
                             }}
-                        >▦ 테이블 (끌어서 놓기)</div>
-                        <Button className="erd-btn" onClick={addTableAtCenter}>＋ 테이블 추가</Button>
+                        >＋ 테이블 추가</div>
                         <Button className="erd-btn" onClick={addSubject} title="관련 테이블을 묶는 배경색 박스">▭ 주제 영역 추가</Button>
                         <Button className="erd-btn" onClick={runAutoLayout} title="테이블을 관계 방향으로 자동 정렬 (Ctrl+Z 로 되돌리기)">⇄ 자동 정렬</Button>
                         <span className="erd-sep" />
-                        <Button className="erd-btn" disabled={historySize.undo === 0} onClick={undo}>↶ 실행취소</Button>
-                        <Button className="erd-btn" disabled={historySize.redo === 0} onClick={redo}>↷ 다시실행</Button>
-                        <span className="erd-sep" />
-                        <Button className="erd-btn" disabled={!hasTableSelection} onClick={copySelected}>복사</Button>
-                        <Button className="erd-btn" onClick={paste}>붙여넣기</Button>
-                        <Button className="erd-btn" disabled={!hasSelection} onClick={deleteSelected}>삭제</Button>
-                        <span className="erd-sep" />
-                        <Button className="erd-btn" onClick={() => fitView({ padding: 0.2, duration: 200 })}>전체 보기</Button>
                         <label className="erd-check">
                             <input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} /> 눈금에 맞춤
                         </label>
@@ -1315,12 +1399,6 @@ function ErdCanvas() {
                     {notice && (
                         <Panel position="top-center" className={"erd-notice " + notice.type}>{notice.message}</Panel>
                     )}
-
-                    <Panel position="bottom-center" className="erd-hint">
-                        관계선: 테이블 양옆의 점에서 다른 테이블로 드래그 (시작한 쪽이 부모) · 관계선을 잡고 끌면 가까운 쪽 끝이 따라옴 ·
-                        빈 곳 드래그: 화면 이동 · 휠: 확대/축소 ·
-                        Shift+드래그: 영역 선택 · Ctrl+A: 전체 선택 · Ctrl+C/V: 복사·붙여넣기 · Delete: 삭제 · Ctrl+Z / Ctrl+Y: 실행취소·다시실행
-                    </Panel>
                 </ReactFlow>
 
                 {/* 저장 확인 */}
@@ -1342,6 +1420,41 @@ function ErdCanvas() {
                             <div>
                                 <Button className="erd-btn erd-btn-save" onClick={confirmSave}>저장</Button>
                                 <Button className="erd-btn" onClick={() => setConfirmOpen(false)}>취소</Button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* PDF 내보내기 */}
+                {exportOpen && (
+                    <div className="erd-confirm-backdrop" onClick={() => !exporting && setExportOpen(false)}>
+                        <div className="erd-confirm" onClick={(e) => e.stopPropagation()}>
+                            <p>ERD 를 PDF 로 내보냅니다</p>
+                            <div className="erd-export-row">
+                                <label>범위</label>
+                                <Select
+                                    value={exportScopeOptions.some((o) => o.value === exportScope) ? exportScope : 'ALL'}
+                                    options={exportScopeOptions}
+                                    disabled={exporting}
+                                    onChange={(e) => setExportScope(e.target.value)}
+                                />
+                            </div>
+                            <div className="erd-export-row">
+                                <label>용지</label>
+                                <Select
+                                    value={exportPaper}
+                                    options={PAPER_OPTIONS.map((paper) => ({ value: paper, label: paper }))}
+                                    disabled={exporting}
+                                    onChange={(e) => setExportPaper(e.target.value)}
+                                />
+                            </div>
+                            <p className="erd-export-note">
+                                {exportScope === 'ALL' ? '지금 화면의 ERD 전체를' : '고른 주제 영역 안의 테이블과 관계만'} 한 장에 담습니다. 테이블이 많으면 큰 용지(A3 / A2)를 고르고, 확대해서 보세요.
+                                {dirty ? ' 저장하지 않은 변경 내용도 그대로 들어갑니다.' : ''}
+                            </p>
+                            <div>
+                                <Button className="erd-btn erd-btn-save" disabled={exporting} onClick={exportPdf}>{exporting ? '만드는 중…' : '내보내기'}</Button>
+                                <Button className="erd-btn" disabled={exporting} onClick={() => setExportOpen(false)}>취소</Button>
                             </div>
                         </div>
                     </div>
