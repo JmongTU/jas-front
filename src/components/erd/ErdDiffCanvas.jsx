@@ -3,8 +3,8 @@ import {
     ReactFlow, ReactFlowProvider, Handle, Position, BaseEdge, EdgeLabelRenderer, ConnectionMode, getSmoothStepPath, getViewportForBounds,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { fromServer } from "@/js/erdMapper.js";
-import { markView, DIFF_COLORS } from "@/js/erdDiff.js";
+import { fromServer } from "@/js/erd/mapper.js";
+import { markView, DIFF_COLORS } from "@/js/erd/diff.js";
 
 // 편집기의 테이블(폭 700)보다 비교용 카드(폭 230)가 훨씬 작아서, 저장된 위치 / 주제 영역 크기를 같은 비율로 줄여 빈 공간이 크지 않게 한다
 //   (두 ERD 에 똑같이 적용하므로 위치가 달라졌는지는 그대로 보인다)

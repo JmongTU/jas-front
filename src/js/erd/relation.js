@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
-import { createColumn } from "@/js/erdConst.js";
+import { createColumn } from "@/js/erd/const.js";
 
 /**
  * ERD 관계 처리 (순수 함수 — 화면 상태를 직접 건드리지 않고 새 nodes / edge 를 돌려준다)

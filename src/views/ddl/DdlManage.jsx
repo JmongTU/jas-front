@@ -239,7 +239,7 @@ export default function DdlManage() {
 
         setExporting(true);
         try {
-            const excel = await import('@/js/definitionExcel.js');
+            const excel = await import('@/js/ddl/definitionExcel.js');
             const meta = { rows: list, projectNm: storeProject.getSelectedProject()?.projectNm, branchNm: graph?.branchNm };
             if (kind === 'TABLE') await excel.downloadTableDefinition(meta);
             else await excel.downloadColumnDefinition(meta);

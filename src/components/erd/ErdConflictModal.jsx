@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/InputForm.jsx";
-import { SUBJECT_COLORS } from "@/js/erdConst.js";
+import { SUBJECT_COLORS } from "@/js/erd/const.js";
 
 const KIND_LABEL = { TABLE: '테이블', RELATION: '관계', SUBJECT: '주제 영역' };
 const STATE_LABEL = { ADD: '추가', MODIFY: '수정', DELETE: '삭제' };

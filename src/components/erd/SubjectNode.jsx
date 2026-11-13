@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { NodeResizer } from "@xyflow/react";
 import { useErd } from "@/components/erd/ErdContext.jsx";
-import { SUBJECT_COLORS } from "@/js/erdConst.js";
+import { SUBJECT_COLORS } from "@/js/erd/const.js";
 
 function withAlpha(hex, alpha) {
     const value = hex.replace('#', '');

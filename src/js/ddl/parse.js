@@ -477,6 +477,16 @@ export function parseDdl(src) {
             const table = tableOf(tableName);
 
             splitTop(s.slice(nameInfo.next)).forEach((action) => {
+                // ALTER COLUMN x SET DEFAULT … : pg_dump 가 SERIAL 컬럼의 nextval 기본값을 이렇게 따로 둔다
+                if (isWord(action[0], 'ALTER') && isWord(action[1], 'COLUMN') && isName(action[2]) && isWord(action[3], 'SET') && isWord(action[4], 'DEFAULT')) {
+                    const col = table?.columns.find((c) => c.name.toLowerCase() === action[2].value.toLowerCase());
+                    const raw = rawOf(src ?? '', action.slice(5));
+                    if (col) {
+                        if (/^nextval\(/i.test(raw)) col.ai = true;
+                        else if (!/^null$/i.test(raw)) col.def = raw;
+                    }
+                    return;
+                }
                 if (!isWord(action[0], 'ADD')) {
                     skip('ALTER TABLE (ADD 가 아닌 변경)');
                     return;

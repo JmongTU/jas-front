@@ -1,5 +1,5 @@
 import dagre from "@dagrejs/dagre";
-import { GRID_SIZE } from "@/js/erdConst.js";
+import { GRID_SIZE } from "@/js/erd/const.js";
 
 /**
  * 주제 영역 소속 판단 + 자동 정렬 (순수 함수 — 화면 상태를 건드리지 않고 새 nodes / edges 를 돌려준다)

@@ -10,8 +10,8 @@ import { Button, Select } from "@/components/InputForm.jsx"
 import apiCall from "@/js/api-call.js";
 import storeProject from "@/js/store/store-project.js";
 import storeMenu from "@/js/store/store-menu.js";
-import { fromServer, toPayload, graphSignature, validateGraph } from "@/js/erdMapper.js";
-import { exportErdPdf, PAPER_OPTIONS, stamp } from "@/js/erdExport.js";
+import { fromServer, toPayload, graphSignature, validateGraph } from "@/js/erd/mapper.js";
+import { exportErdPdf, PAPER_OPTIONS, stamp } from "@/js/erd/export.js";
 import TableNode from "@/components/erd/TableNode.jsx";
 import SubjectNode from "@/components/erd/SubjectNode.jsx";
 import ErdHistoryPanel from "@/components/erd/ErdHistoryPanel.jsx";
@@ -19,11 +19,11 @@ import ErdConflictModal from "@/components/erd/ErdConflictModal.jsx";
 import ErdCompareModal from "@/components/erd/ErdCompareModal.jsx";
 import RelationEdge from "@/components/erd/RelationEdge.jsx";
 import { ErdContext } from "@/components/erd/ErdContext.jsx";
-import { DIALECTS, GRID_SIZE, createColumn, createTableNode, createSubjectNode } from "@/js/erdConst.js";
-import { autoLayout, subjectIdOf, sizeOf } from "@/js/erdLayout.js";
+import { DIALECTS, GRID_SIZE, createColumn, createTableNode, createSubjectNode } from "@/js/erd/const.js";
+import { autoLayout, subjectIdOf, sizeOf } from "@/js/erd/layout.js";
 import {
     CARDINALITIES, createRelation, updateRelation, reconnectRelation, removeFkColumns, propagateParentType, columnRelationUse,
-} from "@/js/erdRelation.js";
+} from "@/js/erd/relation.js";
 
 // nodeTypes / edgeTypes 는 컴포넌트 밖에 고정 (안에서 만들면 렌더마다 새로 그려진다)
 const nodeTypes = { table: TableNode, subject: SubjectNode };
