@@ -1,0 +1,96 @@
+/* ───────── 테이블 · 컬럼 · 관계 관리 화면 (views/ddl/DdlManage.jsx) ───────── */
+
+.ddl-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.ddl-chip {
+    padding: 4px 12px; border-radius: 14px; background: var(--green-50); color: var(--green-700);
+    font-size: 12px; font-weight: 700; white-space: nowrap;
+}
+.ddl-chip.muted { background: var(--line-soft); color: var(--ink-2); }
+.ddl-branch { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.ddl-branch select { width: 180px; }
+
+/* 탭 */
+.ddl-tabs { display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+.ddl-tab {
+    height: 38px; padding: 0 18px; border: none; border-bottom: 3px solid transparent; background: none;
+    font-size: 14px; font-weight: 600; color: var(--ink-3); cursor: pointer;
+}
+.ddl-tab:hover { color: var(--ink); }
+.ddl-tab.on { color: var(--green-700); border-bottom-color: var(--green-500); }
+.ddl-tab em { margin-left: 6px; padding: 1px 8px; border-radius: 10px; background: var(--line-soft); font-style: normal; font-size: 12px; color: var(--ink-2); }
+.ddl-tab.on em { background: var(--green-50); color: var(--green-700); }
+
+/* 표 */
+.ddl-table td.num, .ddl-table th.num { text-align: right; }
+.ddl-table td.center, .ddl-table th.center { text-align: center; }
+.ddl-table tbody tr.clickable { cursor: pointer; }
+.ddl-table tbody tr.selected td { background: var(--green-50); }
+.ddl-table .mono { font-family: Consolas, "D2Coding", monospace; font-size: 13px; }
+.ddl-table .dim { color: var(--ink-3); }
+.ddl-link { border: none; background: none; padding: 0; color: var(--green-700); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.ddl-link:hover { color: var(--green-900); }
+.ddl-flag { display: inline-block; min-width: 24px; padding: 1px 6px; border-radius: 9px; background: var(--line-soft); font-size: 11px; font-weight: 700; color: var(--ink-3); }
+.ddl-flag.on { background: var(--green-50); color: var(--green-700); }
+.ddl-flag.pk { background: var(--green-400); color: var(--green-900); }
+.ddl-flag.fk { background: #e8f0fb; color: #2f6db5; }
+.ddl-rel-cols { display: flex; flex-direction: column; gap: 2px; }
+
+/* 선택한 테이블 상세 */
+.ddl-detail { margin-top: 16px; padding: 16px 18px; }
+.ddl-detail-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+.ddl-detail-head h3 { font-size: 16px; font-weight: 700; }
+.ddl-detail-head span { font-size: 13px; color: var(--ink-3); }
+.ddl-detail h4 { margin: 14px 0 8px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.ddl-detail .board-card { box-shadow: none; }
+
+.ddl-empty { padding: 60px 0; text-align: center; color: var(--ink-3); font-size: 14px; line-height: 1.8; }
+.ddl-empty .btn-search { margin-top: 12px; }
+
+/* 알림 */
+.ddl-notice { margin-bottom: 12px; padding: 10px 14px; border-radius: 10px; font-size: 13px; line-height: 1.5; background: var(--green-50); color: var(--green-700); border: 1px solid var(--green-200); }
+.ddl-notice.error { background: #fbeeea; color: #b5524a; border-color: #f0c9c3; }
+.ddl-empty-actions { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+.ddl-empty-actions .btn-search { margin-top: 0; }
+.btn-left { flex-wrap: wrap; }
+
+/* ───────── DDL 추출 / 업로드 창 ───────── */
+.ddl-modal-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(28, 28, 26, .35); padding: 24px; }
+.ddl-modal { width: min(820px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 40px rgba(0, 0, 0, .22); }
+.ddl-modal.wide { width: min(980px, 100%); }
+.ddl-modal-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; border-bottom: 1px solid var(--line); }
+.ddl-modal-head h2 { font-size: 18px; font-weight: 700; }
+.ddl-modal-x { width: 32px; height: 32px; border: none; border-radius: 8px; background: none; font-size: 22px; color: var(--ink-3); cursor: pointer; }
+.ddl-modal-x:hover:not(:disabled) { background: var(--line-soft); }
+.ddl-modal-body { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 22px; }
+.ddl-modal-foot { display: flex; align-items: center; gap: 8px; padding: 14px 22px; border-top: 1px solid var(--line); background: #fafaf7; border-radius: 0 0 14px 14px; }
+.ddl-modal-info { margin-right: auto; font-size: 13px; color: var(--ink-3); }
+.ddl-modal-note { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; background: #fff6e5; color: #8a5a12; font-size: 12px; line-height: 1.5; }
+
+.ddl-options { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 12px; font-size: 13px; color: var(--ink-2); }
+.ddl-options label { display: flex; align-items: center; gap: 6px; }
+.ddl-select { height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 13px; color: var(--ink); }
+.check { cursor: pointer; }
+.ddl-file-name { font-size: 13px; color: var(--ink-3); }
+
+.ddl-preview {
+    width: 100%; height: 380px; padding: 12px 14px; resize: vertical; box-sizing: border-box;
+    border: 1px solid var(--line); border-radius: 10px; background: #fafaf7;
+    font-family: Consolas, "D2Coding", monospace; font-size: 12.5px; line-height: 1.55; color: var(--ink); white-space: pre; overflow: auto;
+}
+.ddl-preview.small { height: 170px; background: #fff; }
+.ddl-actions-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.ddl-hint { font-size: 12px; color: var(--ink-3); }
+.ddl-error { margin: 12px 0 0; padding: 9px 12px; border-radius: 8px; background: #fbeeea; color: #b5524a; font-size: 13px; }
+
+.ddl-plan { margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--line); }
+.ddl-chip.warn { background: #fff3dc; color: #b27a1c; }
+.ddl-plan-table { max-height: 260px; overflow: auto; }
+.ddl-status { display: inline-block; padding: 1px 9px; border-radius: 10px; font-size: 11px; font-weight: 700; }
+.ddl-status.new { background: var(--green-50); color: var(--green-700); }
+.ddl-status.changed { background: #fff3dc; color: #b27a1c; }
+.ddl-status.same { background: var(--line-soft); color: var(--ink-3); }
+.ddl-overwrite { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; }
+.ddl-warnings { margin: 12px 0 0; padding: 10px 14px; list-style: none; border-radius: 8px; background: #fff6e5; color: #8a5a12; font-size: 12px; line-height: 1.7; max-height: 120px; overflow: auto; }
+.ddl-apply { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.ddl-apply .radio { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.ddl-branch-input { margin-left: 24px; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; width: 320px; }
