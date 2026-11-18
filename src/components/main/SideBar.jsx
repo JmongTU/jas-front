@@ -100,8 +100,10 @@ function MenuIcon({ icon }) {
    1단계(대시보드 · 데이터표준 · 소스 보안 ...)는 굵은 제목 모양이고, 기본은 1단계만 보인다
    아이콘은 메뉴에 지정된 것만 그린다 (지금은 1단계만 지정) */
 function MenuNode({ node, depth = 1 }) {
-    const { pathname } = useLocation();
-    const [toggle, setToggle] = useState({ path: null, open: false });
+    // key : 화면을 옮길 때마다 바뀐다. 경로(pathname)로 기억하면 예전에 고정했던 화면으로 돌아왔을 때
+    //       그 그룹이 다시 펼쳐진다 (예: 표준단어 관리에서 변경 이력을 펼쳤다가 이동 → 다시 표준단어 관리로 오면 변경 이력도 열림)
+    const { pathname, key: locationKey } = useLocation();
+    const [toggle, setToggle] = useState({ key: null, open: false });
     const chatPath = storeChat((state) => state.path);
     const children = (node.childrows || []).filter((c) => c.leftMenuYn === 'Y');
     const hasChildren = children.length > 0;
@@ -125,10 +127,10 @@ function MenuNode({ node, depth = 1 }) {
         // 지금 화면이 들어 있는 그룹은 늘 펼쳐 두고 눌러도 닫지 않는다
         // 직접 고정한 상태는 그 화면에서만 유지하고, 다른 화면으로 가면 다시 현재 위치 기준으로 정한다
         const activeInside = containsPath(node, pathname);
-        const pinned = toggle.path === pathname && toggle.open;
+        const pinned = toggle.key === locationKey && toggle.open;
         const open = activeInside || pinned;
         const press = () => {
-            if (!activeInside) setToggle({ path: pathname, open: !pinned });
+            if (!activeInside) setToggle({ key: locationKey, open: !pinned });
         };
         return (
             <div className={"nav-group" + (depth === 1 ? " nav-top-group" : "") + (open ? " open" : "") + (activeInside ? " active-inside" : "")}>

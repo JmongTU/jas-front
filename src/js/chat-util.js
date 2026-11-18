@@ -60,12 +60,37 @@ export const COMMAND_CHIPS = ["/조회", "/신청", "/검증", "/승인"];
 /** 표준봇 명령어 사용법 (입력창 힌트). jas-back ChatBotService.handle 의 명령어와 맞춘다. manager : 표준관리자만 보임 */
 export const COMMAND_HELP = [
     { command: "/조회", usage: "/조회 [단어 또는 영문약어]", desc: "입력한 글자로 시작하는 표준단어 · 표준용어 · 동의어", example: "/조회 고객" },
-    { command: "/신청", usage: "/신청 [한글명]", desc: "표준단어 · 용어 신청 초안 작성 (AI 약어 추천)", example: "/신청 고객등록일시" },
+    { command: "/신청", usage: "/신청 [단어|용어|도메인|코드] [한글명]", desc: "신청 초안 작성 (유형 생략 시 단어 · 용어 자동, AI 약어 추천). 도메인 : 약어 · 타입, 코드 : 코드:코드명 목록", example: "/신청 코드 성별코드 M:남자, F:여자" },
     { command: "/검증", usage: "/검증 [용어 또는 컬럼 목록]", desc: "표준 용어 조합 · 도메인 검증 (SQL 파일 첨부 가능)", example: "/검증 CUST_NM, REG_DTTM" },
     { command: "/승인", usage: "/승인 [신청번호]", desc: "신청 건 승인 (표준관리자)", example: "/승인 REQ-2026-0001", manager: true },
     { command: "/반려", usage: "/반려 [신청번호] [사유]", desc: "신청 건 반려, 사유 필수 (표준관리자)", example: "/반려 REQ-2026-0001 약어 중복", manager: true },
     { command: "/도움말", usage: "/도움말", desc: "표준봇 명령어 안내", example: "/도움말" },
 ];
+
+/**
+ * 신청 초안의 비어 있는 필수 항목 (jas-back StdRequestService.validate / missingText 와 맞춘다)
+ * @return [{ itemSn, fields: ['설명', ...] }]  비어 있는 항목만
+ */
+export function missingFields(items) {
+    const blank = (v) => !String(v ?? "").trim();
+    // 용어 도메인이 비어 있으면 접수 때 같은 신청의 도메인 약어로 채워진다
+    const hasDomainAbbr = items.some((i) => i.itemSe === "DOMAIN" && !blank(i.engAbbrNm));
+    return items.map((item) => {
+        const fields = [];
+        const isNew = item.newYn !== "N";
+        if (item.itemSe === "CODE") {
+            if (blank(item.engAbbrNm)) fields.push("코드값");
+            if (blank(item.koNm)) fields.push("코드명");
+        } else {
+            if (blank(item.koNm)) fields.push("명칭");
+            if (blank(item.engAbbrNm)) fields.push("영문약어");
+            if (item.itemSe === "TERM" && blank(item.dmnAbbr) && !hasDomainAbbr) fields.push("도메인");
+            if (item.itemSe === "DOMAIN" && isNew && blank(item.dataType)) fields.push("데이터 타입");
+            if (isNew && blank(item.itemDc)) fields.push("설명");
+        }
+        return { itemSn: item.itemSn, fields };
+    }).filter((m) => m.fields.length > 0);
+}
 
 /** 이 사용자가 쓸 수 있는 명령어 (승인 · 반려는 표준관리자만) */
 export function commandHelpFor(isManager) {
@@ -94,6 +119,8 @@ export const CHANNEL_GUIDE = {
         rows: [
             ["조회", "/조회 [단어 또는 영문약어], 최대 10건"],
             ["신청", "/신청 [한글명] 또는 '~ 컬럼이 필요해요' (AI 약어 추천)"],
+            ["도메인 신청", "/신청 도메인 날짜 DATE VARCHAR(8)"],
+            ["코드 신청", "/신청 코드 성별코드 M:남자, F:여자"],
             ["검증", "/검증 [컬럼 목록] 또는 SQL · 텍스트 파일 첨부"],
             ["자연어 해석", "컬럼명 있음 → 검증, 신청 표현 → 신청, 그 밖 → 조회"],
             ["승인 경로", "신청 → 표준관리자 승인 → 이 대화로 결과 알림"],

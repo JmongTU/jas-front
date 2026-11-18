@@ -24,7 +24,7 @@ export default function InfoPanel({ channel, info, onMoveMessage }) {
                         {channel.channelSe === "APPROVAL" && (
                             <div className="chat-info-row">
                                 <dt>승인자</dt>
-                                <dd>{managers.length > 0 ? managers.map((m) => m.userNm).join(", ") : "미지정 (t_std_mngr 등록 필요)"}</dd>
+                                <dd>{managers.length > 0 ? managers.map((m) => m.userNm).join(", ") : "미지정 (프로젝트에 시스템 관리자 · 표준관리자 없음)"}</dd>
                             </div>
                         )}
                     </dl>

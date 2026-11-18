@@ -3,6 +3,8 @@ import apiCall from "@/js/api-call.js";
 import { Input, Select, FormProvider } from "@/components/InputForm.jsx"
 import { SRC_OPTIONS } from "@/components/std/StdBadge.jsx"
 import ProjectRequired from "@/components/std/ProjectRequired.jsx"
+import { useStdManager } from "@/components/std/StdEditModals.jsx"
+import Pagination from "@/components/Pagination.jsx"
 
 /*
  * 표준사전 가져오기 (UID_DST_DIC_004)
@@ -124,6 +126,7 @@ function StdImportView() {
     const [page, setPage] = useState(1);
     const [loading, setLoading] = useState(false);
     const [importing, setImporting] = useState(false);
+    const isManager = useStdManager();   // 가져오기 실행은 표준관리자만 (조회는 누구나)
 
     const kinds = loaded ? KINDS.filter((k) => loaded.target === 'ALL' || loaded.target === k.id) : KINDS;
     const judged = useMemo(() => ({
@@ -307,7 +310,8 @@ function StdImportView() {
                     <div className="btn-right">
                         <button className="btn-search" onClick={search} disabled={loading}>{loading ? '조회 중…' : '🔍 조회'}</button>
                         <button className="btn-reset" onClick={reset}>초기화</button>
-                        <button className="btn-write" onClick={runImport} disabled={importing || !loaded}>
+                        <button className="btn-write" onClick={runImport} disabled={importing || !loaded || !isManager}
+                                title={isManager ? undefined : '이 프로젝트의 표준관리자만 가져올 수 있습니다.'}>
                             {importing ? '가져오는 중…' : '가져오기 실행'}
                         </button>
                     </div>
@@ -398,21 +402,7 @@ function StdImportView() {
                             </table>
                         </div>
 
-                        {totalPage > 1 && (
-                            <div className="pagination">
-                                <button className="pg-btn" disabled={curPage === 1} onClick={() => setPage(curPage - 1)}>‹</button>
-                                {[-2, -1, 0, 1, 2].map((n) => {
-                                    const nowPage = curPage + n;
-                                    if (nowPage < 1 || nowPage > totalPage) return null;
-                                    return (
-                                        <button key={nowPage} className={"pg-btn" + (n === 0 ? " active" : "")} onClick={() => setPage(nowPage)}>
-                                            {nowPage}
-                                        </button>
-                                    );
-                                })}
-                                <button className="pg-btn" disabled={curPage === totalPage} onClick={() => setPage(curPage + 1)}>›</button>
-                            </div>
-                        )}
+                        <Pagination page={curPage} totalPage={totalPage} setPage={setPage} hideSingle />
                     </div>
 
                     {/* ───────── 가져오기 요약 ───────── */}

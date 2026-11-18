@@ -32,6 +32,73 @@ function Field({ id, label, required, full, children }) {
     );
 }
 
+/* ───────── 도메인 등록 · 수정 ─────────
+   데이터 타입은 길이까지 한 칸에 적는다 (VARCHAR(20) · NUMERIC(15,2) · TIMESTAMP). 길이 · 소수는 서버가 나눠 저장한다
+   쓰는 용어가 있으면 타입을 바꿨을 때 영향이 크므로 건수를 알려 준다 */
+export function DomainFormModal({ domain, onClose, onSaved }) {
+    const isNew = !domain?.dmnId;
+    const [form, setForm] = useState(() => ({
+        dmnId: domain?.dmnId ?? "",
+        dmnNm: domain?.dmnNm ?? "",
+        dmnAbbr: domain?.dmnAbbr ?? "",
+        dataType: domain?.dataType ?? "",
+        dmnGroupNm: domain?.dmnGroupNm ?? "",
+        dmnDc: domain?.dmnDc ?? "",
+    }));
+    const [saving, setSaving] = useState(false);
+    const termCnt = Number(domain?.termCnt ?? 0);
+    const typeChanged = !isNew && form.dataType.replace(/\s/g, "") !== String(domain?.dataType ?? "").replace(/\s/g, "");
+
+    const set = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
+
+    function save() {
+        if (typeChanged && termCnt > 0
+            && !confirm(`이 도메인을 쓰는 용어 ${termCnt}건의 데이터 타입도 함께 바뀝니다. 저장할까요?`)) return;
+        setSaving(true);
+        apiCall.post("/std/domain", form, () => {
+            setSaving(false);
+            onSaved();
+        }, (err) => {
+            setSaving(false);
+            onApiError(err);
+        });
+    }
+
+    return (
+        <Modal
+            title={isNew ? "도메인 등록" : `도메인 수정 · ${domain.dmnNm}`}
+            onClose={onClose}
+            footer={<>
+                <button type="button" className="chat-btn ghost" onClick={onClose}>취소</button>
+                <button type="button" className="chat-btn primary" disabled={saving} onClick={save}>{saving ? "저장 중…" : "저장"}</button>
+            </>}
+        >
+            <p className="chat-modal-desc">
+                선택한 프로젝트의 자체 표준에 바로 반영되고 변경 이력이 남습니다. 분류어는 영문 대문자 · 숫자 · _ 만 쓸 수 있고, 도메인명 · 분류어가 프로젝트 안에서 겹치면 저장되지 않습니다.
+                {!isNew && termCnt > 0 && <> 이 도메인을 쓰는 용어가 <b>{termCnt}건</b> 있습니다.</>}
+            </p>
+            <div className="chat-item-grid">
+                <Field id="d-nm" label="도메인명" required>
+                    <input id="d-nm" value={form.dmnNm} placeholder="예) 일자" onChange={(e) => set("dmnNm", e.target.value)}/>
+                </Field>
+                <Field id="d-abbr" label="분류어 (약어)" required>
+                    <input id="d-abbr" value={form.dmnAbbr} placeholder="예) DT" onChange={(e) => set("dmnAbbr", e.target.value.toUpperCase())}/>
+                </Field>
+                <Field id="d-type" label="데이터 타입" required>
+                    <input id="d-type" value={form.dataType} placeholder="예) VARCHAR(8), NUMERIC(15,2), TIMESTAMP"
+                           onChange={(e) => set("dataType", e.target.value.toUpperCase())}/>
+                </Field>
+                <Field id="d-group" label="그룹">
+                    <input id="d-group" value={form.dmnGroupNm} placeholder="예) 날짜" onChange={(e) => set("dmnGroupNm", e.target.value)}/>
+                </Field>
+                <Field id="d-dc" label="설명" full>
+                    <textarea id="d-dc" value={form.dmnDc} onChange={(e) => set("dmnDc", e.target.value)}/>
+                </Field>
+            </div>
+        </Modal>
+    );
+}
+
 /* ───────── 표준단어 등록 · 수정 ───────── */
 export function WordFormModal({ word, onClose, onSaved }) {
     const isNew = !word?.wordId;

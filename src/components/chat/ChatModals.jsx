@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { missingFields } from "@/js/chat-util.js";
 
-const SE_NM = { WORD: "표준단어", TERM: "표준용어", DOMAIN: "도메인" };
+const SE_NM = { WORD: "표준단어", TERM: "표준용어", DOMAIN: "도메인", CODE: "코드값" };
 const RESULT_TONE = { 적합: "ok", 경고: "warn", 위반: "danger" };
 
 export function Modal({ title, onClose, footer, wide, children }) {
@@ -98,15 +99,42 @@ export function ListModal({ table, onClose, onDownload }) {
     );
 }
 
-/* 초안 수정 : 명칭 · 영문약어 · 도메인 · 설명 */
-export function DraftModal({ request, onClose, onSave }) {
+/* 초안 수정 : 명칭 · 영문약어 · 도메인 · 설명, 코드 신청은 코드값 줄 추가 · 삭제 */
+export function DraftModal({ request, missing, onClose, onSave }) {
     const [items, setItems] = useState(() => request.items.map((item) => ({ ...item })));
+    const newSn = useRef(0);
+    const visible = items.filter((item) => item.deleteYn !== "Y");
+    // [일괄 신청]에서 열렸으면 비어 있는 필수 항목을 표시한다 (입력하면 바로 사라진다)
+    const missingNow = missing ? missingFields(visible) : [];
+    const missingOf = (item) => missingNow.find((m) => m.itemSn === item.itemSn)?.fields ?? [];
+    const termItem = items.find((item) => item.itemSe === "TERM");
+    const codeMode = items.some((item) => item.itemSe === "CODE");
 
     function change(itemSn, field, value) {
         setItems((prev) => prev.map((item) => item.itemSn === itemSn ? { ...item, [field]: value } : item));
     }
 
+    function addCode() {
+        newSn.current += 1;
+        setItems((prev) => [...prev, { itemSn: `new-${newSn.current}`, itemSe: "CODE", koNm: "", engAbbrNm: "", itemDc: "", isNew: true }]);
+    }
+
+    function removeCode(itemSn) {
+        setItems((prev) => prev
+            .filter((item) => !(item.itemSn === itemSn && item.isNew))
+            .map((item) => item.itemSn === itemSn ? { ...item, deleteYn: "Y" } : item));
+    }
+
+    // 새 줄은 itemSn 없이 보낸다 (서버가 번호를 매긴다)
+    function save() {
+        onSave(items.map(({ isNew, ...item }) => isNew ? { ...item, itemSn: null } : item));
+    }
+
     function field(item, name, label, options = {}) {
+        const fieldNm = { koNm: item.itemSe === "CODE" ? "코드명" : "명칭", engAbbrNm: item.itemSe === "CODE" ? "코드값" : "영문약어",
+            dmnAbbr: "도메인", dataType: "데이터 타입", itemDc: "설명" }[name];
+        const invalid = missingOf(item).includes(fieldNm);
+        const style = invalid ? { borderColor: "var(--chat-danger)" } : undefined;
         return (
             <div className={"chat-field" + (options.full ? " full" : "")}>
                 <label htmlFor={`draft-${item.itemSn}-${name}`}>
@@ -115,12 +143,14 @@ export function DraftModal({ request, onClose, onSave }) {
                 {options.textarea
                     ? <textarea
                         id={`draft-${item.itemSn}-${name}`}
+                        style={style}
                         value={item[name] ?? ""}
                         readOnly={options.readOnly}
                         onChange={(e) => change(item.itemSn, name, e.target.value)}
                     />
                     : <input
                         id={`draft-${item.itemSn}-${name}`}
+                        style={style}
                         value={item[name] ?? ""}
                         readOnly={options.readOnly}
                         placeholder={options.placeholder}
@@ -132,27 +162,52 @@ export function DraftModal({ request, onClose, onSave }) {
 
     return (
         <Modal
-            title={`초안 수정 (${items.length}건)`}
+            title={`초안 수정 (${visible.length}건)`}
             wide
             onClose={onClose}
             footer={<>
+                {codeMode && <button type="button" className="chat-btn ghost" onClick={addCode}>+ 코드값 추가</button>}
                 <button type="button" className="chat-btn ghost" onClick={onClose}>취소</button>
-                <button type="button" className="chat-btn primary" onClick={() => onSave(items)}>저장</button>
+                <button type="button" className="chat-btn primary" onClick={save}>저장</button>
             </>}
         >
+            {missing && (
+                <p className="chat-modal-desc tone-danger">
+                    {missingNow.length > 0
+                        ? "비어 있는 필수 항목이 있어 아직 신청할 수 없습니다. 빨간 칸을 채워 저장한 뒤 [일괄 신청]을 다시 눌러 주세요."
+                        : "필수 항목을 모두 채웠습니다. 저장한 뒤 [일괄 신청]을 다시 눌러 주세요."}
+                </p>
+            )}
             <p className="chat-modal-desc">필수 항목(<span className="tone-danger">*</span>)을 채운 뒤 저장하고, 카드의 [일괄 신청]으로 접수하세요. 영문약어는 대문자 · 숫자 · _ 만 사용할 수 있습니다.</p>
 
-            {items.map((item, index) => {
+            {visible.map((item, index) => {
                 const reuse = item.newYn === "N";
                 return (
                     <div className="chat-item" key={item.itemSn}>
                         <div className="chat-item-head">
                             <b>{"①②③④⑤⑥⑦⑧⑨⑩"[index] || index + 1} {SE_NM[item.itemSe]}</b>
                             {item.llmYn === "Y" && <span className="chat-item-tag ai">AI 추천</span>}
-                            {reuse && <span className="chat-item-tag">기존 도메인 재사용</span>}
+                            {reuse && <span className="chat-item-tag">{item.itemSe === "TERM" ? "기존 용어 사용" : "기존 도메인 재사용"}</span>}
+                            {item.itemSe === "CODE" && (
+                                <button type="button" className="chat-btn ghost" style={{ marginLeft: "auto" }} onClick={() => removeCode(item.itemSn)}>삭제</button>
+                            )}
                         </div>
 
-                        {item.itemSe === "DOMAIN" ? (
+                        {item.itemSe === "CODE" ? (
+                            <div className="chat-item-grid">
+                                {field(item, "engAbbrNm", "코드값", { required: true, placeholder: "예) M, 01" })}
+                                {field(item, "koNm", "코드명", { required: true, placeholder: "예) 남자" })}
+                                {field(item, "itemDc", "설명", { full: true })}
+                                {termItem && <div className="chat-item-sub">용어 : {termItem.koNm} ({termItem.engAbbrNm || "약어 입력 필요"})</div>}
+                            </div>
+                        ) : item.itemSe === "TERM" && reuse ? (
+                            <div className="chat-item-grid">
+                                {field(item, "koNm", "한글명", { readOnly: true })}
+                                {field(item, "engAbbrNm", "영문약어", { readOnly: true })}
+                                {field(item, "dmnAbbr", "도메인", { readOnly: true })}
+                                <div></div>
+                            </div>
+                        ) : item.itemSe === "DOMAIN" ? (
                             <div className="chat-item-grid">
                                 {field(item, "koNm", "도메인명", { required: true, readOnly: reuse })}
                                 {field(item, "engAbbrNm", "약어", { required: true, readOnly: reuse, upper: true, placeholder: "예) DTTM" })}
@@ -222,13 +277,15 @@ export function ApproveModal({ request, onClose, onSubmit }) {
                     <div className="chat-item" key={item.itemSn}>
                         <div className="chat-item-head">
                             <span className="chat-item-tag">{SE_NM[item.itemSe]}</span>
-                            <b>{item.koNm}</b>
-                            <span className="mono">{item.engAbbrNm}</span>
+                            {item.itemSe === "CODE"
+                                ? <><span className="mono">{item.engAbbrNm}</span><b>{item.koNm}</b></>
+                                : <><b>{item.koNm}</b><span className="mono">{item.engAbbrNm}</span></>}
                             {item.newYn === "N" && <span className="chat-item-tag">재사용</span>}
                         </div>
                         {item.itemDc && <div className="chat-item-sub">설명 : {item.itemDc}</div>}
                         {item.itemSe === "TERM" && <div className="chat-item-sub">도메인 : {item.dmnAbbr}</div>}
                         {item.itemSe === "DOMAIN" && item.dataType && <div className="chat-item-sub">데이터 타입 : {item.dataType}</div>}
+                        {item.itemSe === "CODE" && <div className="chat-item-sub">용어가 반려되면 코드값도 함께 반려해야 합니다.</div>}
 
                         <div className="chat-decision">
                             <label>

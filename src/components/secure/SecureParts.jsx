@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import apiCall from "@/js/api-call.js";
 import storeMenu from "@/js/store/store-menu.js";
 import { Modal } from "@/components/chat/ChatModals.jsx";
+import Pagination from "@/components/Pagination.jsx";
 import { ACTION, FAIL_STEP, STTS, onApiError } from "@/js/secure.js";
 
 /* =========================================================
@@ -220,13 +221,7 @@ export function ResultModal({ scan, onClose }) {
                 </tbody>
             </table>
 
-            {totalPage > 1 && (
-                <div className="pagination">
-                    <button className="pg-btn" disabled={page === 1} onClick={() => setPage(page - 1)}>‹</button>
-                    <span className="std-sub">{page} / {totalPage}</span>
-                    <button className="pg-btn" disabled={page === totalPage} onClick={() => setPage(page + 1)}>›</button>
-                </div>
-            )}
+            <Pagination page={page} totalPage={totalPage} setPage={setPage} hideSingle />
         </Modal>
     );
 }

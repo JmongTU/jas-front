@@ -13,6 +13,7 @@ import MessageList from "@/components/chat/MessageList.jsx";
 import ChatInput from "@/components/chat/ChatInput.jsx";
 import InfoPanel from "@/components/chat/InfoPanel.jsx";
 import { ApproveModal, DraftModal, ListModal, RejectModal } from "@/components/chat/ChatModals.jsx";
+import { missingFields } from "@/js/chat-util.js";
 
 /* =========================================================
    채팅방 (UID_DST_CHT_001 ~ 005)
@@ -374,7 +375,15 @@ function ChatRoomView() {
                 openRequest(button.reqSn, "draft");
                 break;
             case "REQ_SUBMIT":
-                postAction("/chat/request/submit", { reqSn: button.reqSn }, `${button.label} 하시겠습니까?`);
+                // 필수 항목이 비어 있으면 접수 처리를 부르지 않고 바로 초안 수정 창을 연다
+                apiCall.get("/chat/request", { reqSn: button.reqSn }, (res) => {
+                    const missing = missingFields(res.items ?? []);
+                    if (missing.length > 0) {
+                        setModal({ type: "draft", request: res, missing });
+                        return;
+                    }
+                    postAction("/chat/request/submit", { reqSn: button.reqSn }, `${button.label} 하시겠습니까?`);
+                }, onApiError);
                 break;
             case "REQ_CANCEL":
                 postAction("/chat/request/cancel", { reqSn: button.reqSn }, "신청 초안을 취소하시겠습니까?");
@@ -629,6 +638,7 @@ function ChatRoomView() {
             {modal?.type === "draft" && (
                 <DraftModal
                     request={modal.request}
+                    missing={modal.missing}
                     onClose={closeModal}
                     onSave={(items) => apiCall.put("/chat/request/draft",
                         { reqSn: modal.request.req.reqSn, items }, closeModal, onApiError)}

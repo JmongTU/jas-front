@@ -4,7 +4,7 @@ import apiCall from "@/js/api-call.js";
 import { Input, Select, FormProvider } from "@/components/InputForm.jsx"
 import StdBadge from "@/components/std/StdBadge.jsx"
 import ProjectRequired from "@/components/std/ProjectRequired.jsx"
-import { TermFormModal, UploadModal, useStdManager } from "@/components/std/StdEditModals.jsx"
+import { DomainFormModal, TermFormModal, UploadModal, useStdManager } from "@/components/std/StdEditModals.jsx"
 import CodeValPanel from "@/components/std/CodeValPanel.jsx"
 import { dmnLabel, dmnTitle } from "@/js/std-domain.js"
 
@@ -99,9 +99,17 @@ function TermManageView() {
             (err) => alert(err?.message || '삭제하지 못했습니다.'));
     }
 
-    const headers = isManager && tab === 'term'
-        ? [...HEADERS[tab], actionHeader((term) => setModal({ type: 'term', term }), deleteTerm)]
-        : HEADERS[tab];
+    function deleteDomain(row) {
+        if (!confirm(`'${row.dmnNm}(${row.dmnAbbr})' 도메인을 삭제할까요?`)) return;
+        apiCall.delete(`/std/domain?dmnId=${encodeURIComponent(row.dmnId)}`, {},
+            () => gridRef.current.doSearch({ keepPage: true }),
+            (err) => alert(err?.message || '삭제하지 못했습니다.'));
+    }
+
+    const headers = !isManager || isCode ? HEADERS[tab]
+        : tab === 'term'
+            ? [...HEADERS.term, actionHeader((term) => setModal({ type: 'term', term }), deleteTerm)]
+            : [...HEADERS.domain, actionHeader((domain) => setModal({ type: 'domain', domain }), deleteDomain)];
 
     return (
         <div className="main">
@@ -137,6 +145,9 @@ function TermManageView() {
                             <button className="btn-reset" onClick={() => setModal({ type: 'upload' })}>엑셀 업로드</button>
                             <button className="btn-write" onClick={() => setModal({ type: 'term', term: null })}>+ 용어 등록</button>
                         </>}
+                        {isManager && tab === 'domain' && (
+                            <button className="btn-write" onClick={() => setModal({ type: 'domain', domain: null })}>+ 도메인 등록</button>
+                        )}
                     </div>
                 </div>
 
@@ -171,6 +182,7 @@ function TermManageView() {
             </div>
 
             {modal?.type === 'term' && <TermFormModal term={modal.term} onClose={() => setModal(null)} onSaved={afterSave}/>}
+            {modal?.type === 'domain' && <DomainFormModal domain={modal.domain} onClose={() => setModal(null)} onSaved={afterSave}/>}
             {modal?.type === 'upload' && <UploadModal stdSe="TERM" onClose={() => setModal(null)} onSaved={afterSave}/>}
         </div>
     );

@@ -247,6 +247,30 @@
 .act-txt b { font-weight: 600; }
 .act-time { font-size: 11px; color: var(--ink-3); margin-top: 2px; }
 
+/* 대시보드 (views/main/Home.jsx) */
+.dash .greet p b { color: var(--green-700); font-weight: 600; }
+.dash .mt16 { margin-top: 16px; }
+.dash .card { min-width: 0; }
+.dash .stats .card .stat-trend { max-width: 70%; text-align: right; }
+.dash-click { cursor: pointer; }
+.stats .card.dash-click { transition: border-color .12s, box-shadow .12s; }
+.stats .card.dash-click:hover { border-color: var(--green-300, #a9d8b8); box-shadow: 0 2px 8px rgba(0, 0, 0, .05); }
+.dash .bar-col { justify-content: flex-end; height: 100%; }
+.dash .bar-val { font-size: 11px; font-weight: 600; color: var(--ink-2); }
+.dash .activity .std-badge { flex-shrink: 0; }
+.dash-grow { flex: 1; min-width: 0; }
+.dash-grow .act-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.act-item.unread .act-txt { font-weight: 600; }
+.act-item.unread .act-txt::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px;
+    border-radius: 50%; background: var(--green-500); vertical-align: middle; }
+.dash-count { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 10px;
+    background: #e5534b; color: #fff; font-size: 11px; line-height: 18px; text-align: center; vertical-align: middle; }
+.dash-empty { padding: 36px 8px; text-align: center; font-size: 13px; color: var(--ink-3); }
+.dash-error { margin-bottom: 16px; padding: 10px 14px; border-radius: 10px; background: #fbe4e1; color: #c0503f; font-size: 13px; }
+.dash-req-sum { margin: -6px 0 10px; font-size: 12px; color: var(--ink-2); }
+.dash-req-sum b { color: var(--ink-1, #222); }
+.dash-late { color: #c0503f; font-weight: 600; }
+
 @media (max-width: 1040px) {
     .stats { grid-template-columns: repeat(2, 1fr); }
     .grid2 { grid-template-columns: 1fr; }
