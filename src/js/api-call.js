@@ -11,12 +11,25 @@ const RESULT = {
     FAIL: 1,
 };
 
+/*
+ * 401 (토큰 만료 등) : 브라우저의 로그인 정보를 지우고 로그인 화면으로 한 번만 보낸다
+ *   로그인 정보를 남겨 두면 로그인 화면('/')에서 라우터가 로그인 상태로 보고 첫 화면으로 되돌려 보내고,
+ *   첫 화면의 대시보드 · 알림 종이 다시 API 를 불러 401 → 안내창 → 이동이 끝없이 반복된다
+ *   한 화면에서 여러 요청이 동시에 401 을 받아도 안내창은 한 번만 띄운다 (페이지가 새로 뜨면 초기화)
+ */
+let sessionExpired = false;
+
 axiosInstance.interceptors.response.use(
     (response) => response,
     (error) => {
         if (error.response && error.response.status === 401) {
-            alert("세션이 종료되었습니다.")
-            window.location.href = "/";
+            error.isNotBusinessError = true;    // 화면별 오류 안내(onFail)는 띄우지 않는다
+            if (!sessionExpired) {
+                sessionExpired = true;
+                storeSession.clear();
+                alert("세션이 종료되었습니다. 다시 로그인해 주세요.");
+                window.location.replace("/");
+            }
         }
         return Promise.reject(error);
     }
