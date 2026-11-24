@@ -4,7 +4,9 @@ import Grid from '@/components/grid.jsx'
 import { Button } from "@/components/InputForm.jsx"
 import apiCall from "@/js/api-call.js";
 import storeSession from "@/js/store/store-session.js";
+import storeCode from "@/js/store/store-code.js";
 
+// 사용여부 : 공통코드 C001 (이름 · 정렬만 코드관리에서, 값 Y / N 은 고정)
 const USE_YN_OPTIONS = [
     { value: 'Y', label: '사용' },
     { value: 'N', label: '미사용' },
@@ -22,7 +24,7 @@ export default function CodeDetail() {
         { title: '하위코드명', field: 'dtlCodeNm', edit: { type: 'text', required: true }, },
         { title: '설명', field: 'dtlCodeDc', edit: { type: 'text' }, },
         { title: '정렬', field: 'sortOrd', edit: { type: 'number', default: 1 }, },
-        { title: '사용여부', field: 'useYn', edit: { type: 'select', options: USE_YN_OPTIONS, default: 'Y' }, },
+        { title: '사용여부', field: 'useYn', edit: { type: 'select', options: storeCode.fixedOptions('C001', USE_YN_OPTIONS), default: 'Y' }, },
         { title: '생성일자', field: 'crtDt', },
     ];
 

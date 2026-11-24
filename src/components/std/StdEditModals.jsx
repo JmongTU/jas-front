@@ -1,14 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import apiCall from "@/js/api-call.js";
 import { Modal } from "@/components/chat/ChatModals.jsx";
-import { STTS_OPTIONS } from "@/components/std/StdBadge.jsx";
+import { sttsOptions } from "@/components/std/StdBadge.jsx";
+import storeCode from "@/js/store/store-code.js";
 
 /* =========================================================
    표준사전 관리 화면의 등록 · 수정 · 엑셀 업로드 팝업 (UID_DST_DIC_001 · 002)
    선택한 프로젝트의 자체 표준만 고치며, 표준관리자에게만 버튼이 보인다 (useStdManager)
    ========================================================= */
 
+// 단어 형태 : 공통코드 WORD_SE (자유 목록, 코드관리에서 추가 · 삭제). 코드가 없으면 기본 4개
 const WORD_SE_OPTIONS = ["명사", "접두사", "접미사", "수식어"].map((v) => ({ value: v, label: v }));
+
+/* 지금 값이 선택지에 없으면 (코드에서 뺀 형태로 등록된 단어) 맨 뒤에 붙여 값이 바뀌지 않게 한다 */
+function withCurrent(options, value) {
+    return !value || options.some((o) => o.value === value) ? options : [...options, { value, label: value }];
+}
 
 /** 이 프로젝트의 표준관리자인지 (등록 · 수정 · 삭제 · 업로드 버튼 표시) */
 export function useStdManager() {
@@ -159,12 +166,12 @@ export function WordFormModal({ word, onClose, onSaved }) {
                 </Field>
                 <Field id="w-se" label="형태">
                     <select id="w-se" value={form.wordSe} onChange={(e) => set("wordSe", e.target.value)}>
-                        {WORD_SE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                        {withCurrent(storeCode.listOptions("WORD_SE", WORD_SE_OPTIONS), form.wordSe).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                 </Field>
                 <Field id="w-stts" label="상태">
                     <select id="w-stts" value={form.sttsCd} onChange={(e) => set("sttsCd", e.target.value)}>
-                        {STTS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                        {sttsOptions().map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                 </Field>
                 <Field id="w-frm" label="형식단어">
@@ -269,7 +276,7 @@ export function TermFormModal({ term, onClose, onSaved }) {
                 </Field>
                 <Field id="t-stts" label="상태">
                     <select id="t-stts" value={form.sttsCd} onChange={(e) => set("sttsCd", e.target.value)}>
-                        {STTS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                        {sttsOptions().map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                 </Field>
                 <Field id="t-flag" label="보안" full>

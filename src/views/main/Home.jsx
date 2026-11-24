@@ -6,7 +6,7 @@ import storeProject from "@/js/store/store-project.js";
 import storeMenu from "@/js/store/store-menu.js";
 import { ntfTypeOf, openNtf, onUnread } from "@/js/ntf.js";
 import { ChgTyBadge, PrcsBadge } from "@/components/std/HistBadge.jsx";
-import { STTS as SCAN_STTS } from "@/js/secure.js";
+import { scanSttsLabel } from "@/js/secure.js";
 
 /**
  * 대시보드 : GET /api/dashboard
@@ -84,7 +84,7 @@ export default function Home() {
                           sub={hasProject ? `오늘 ${todayChg}건` : ''}
                           onClick={canGo(PATH.hist) && hasProject ? () => go(PATH.hist) : null}/>
                 <StatCard ic="🛡️" label="즉시 수정 보안 약점" num={hasProject ? (scan ? scan.fixCnt : '-') : '-'}
-                          sub={hasProject ? (scan ? `최근 점검 ${SCAN_STTS[scan.sttsCd]?.label ?? scan.sttsCd} · 검토 ${scan.reviewCnt ?? 0}건` : '점검 이력 없음') : ''}
+                          sub={hasProject ? (scan ? `최근 점검 ${scanSttsLabel(scan.sttsCd)} · 검토 ${scan.reviewCnt ?? 0}건` : '점검 이력 없음') : ''}
                           warn={Number(scan?.fixCnt) > 0}
                           onClick={canGo(PATH.scan) && hasProject ? () => go(scan ? PATH.scanResult : PATH.scan) : null}/>
             </div>

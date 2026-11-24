@@ -2,18 +2,18 @@ import { useRef, useState } from "react";
 import apiCall from "@/js/api-call.js";
 import Grid from '@/components/grid.jsx'
 import { Input, Select, FormProvider } from "@/components/InputForm.jsx"
-import StdBadge, { STTS_OPTIONS } from "@/components/std/StdBadge.jsx"
+import StdBadge, { sttsOptions } from "@/components/std/StdBadge.jsx"
 import ProjectRequired from "@/components/std/ProjectRequired.jsx"
 import { UploadModal, WordFormModal, useStdManager } from "@/components/std/StdEditModals.jsx"
 import { dmnLabel, dmnTitle } from "@/js/std-domain.js"
 
-/* 표준단어 관리 (UID_DST_DIC_001) : 단어 관리 / 유사어 / 폐기 단어
+/* 표준단어 관리 (UID_DST_DIC_001) : 단어 관리 / 유사어
+   폐기예정 단어는 단어 관리 탭에서 상태로 거른다 (따로 탭을 두지 않는다)
    선택한 프로젝트의 자체 표준(JAS)만 본다. 공통 표준(기후부 · 환경공단 · 행정안전부 · 2차)은 공통표준 조회 메뉴에서 본다
    표준관리자는 자체 표준 단어를 등록 · 수정 · 삭제하고 엑셀로 일괄 등록한다 */
 const TABS = [
     { id: 'word', label: '단어 관리', apiUrl: '/std/word' },
     { id: 'synonym', label: '유사어', apiUrl: '/std/synonym' },
-    { id: 'deprecated', label: '폐기 단어', apiUrl: '/std/word' },
 ];
 
 const WORD_HEADERS = [
@@ -48,20 +48,7 @@ const SYNONYM_HEADERS = [
     { title: '등록일', field: 'crtDt' },
 ];
 
-const DEPRECATED_HEADERS = [
-    { title: '단어명', field: 'wordNm' },
-    { title: '영문약어', field: 'engAbbrNm', render: (row) => <span className="std-abbr">{row.engAbbrNm}</span> },
-    {
-        title: '대체 단어', field: 'rplcWordNm',
-        render: (row) => row.rplcWordNm
-            ? <>{row.rplcWordNm} <span className="std-abbr">{row.rplcEngAbbrNm}</span></>
-            : '미지정',
-    },
-    { title: '폐기 예정일', field: 'rplcDt', render: (row) => row.rplcDt || '-' },
-    { title: '상태', field: 'sttsCd', render: (row) => <StdBadge sttsCd={row.sttsCd}/> },
-];
-
-const HEADERS = { word: WORD_HEADERS, synonym: SYNONYM_HEADERS, deprecated: DEPRECATED_HEADERS };
+const HEADERS = { word: WORD_HEADERS, synonym: SYNONYM_HEADERS };
 
 /* 관리 열 : 수정 · 삭제 */
 function actionHeader(onEdit, onDelete) {
@@ -89,8 +76,6 @@ function WordManageView() {
     const isManager = useStdManager();
 
     const currentTab = TABS.find((t) => t.id === tab);
-    // 폐기 단어 탭은 상태를 폐기예정으로 고정 (탭 전환 시 조회 조건은 유지)
-    const gridParam = tab === 'deprecated' ? { ...param, sttsCd: 'DEPRECATED' } : param;
 
     function search() {
         gridRef.current.doSearch();
@@ -131,7 +116,7 @@ function WordManageView() {
                     <div className="search-row" onKeyDown={(e) => e.key === 'Enter' && search()}>
                         <div>
                             <label className="search-label">상태</label>
-                            <Select id="sttsCd" placeholder="전체 상태" options={STTS_OPTIONS}
+                            <Select id="sttsCd" placeholder="전체 상태" options={sttsOptions()}
                                     disabled={tab !== 'word'}/>
                         </div>
                         <div>
@@ -171,7 +156,7 @@ function WordManageView() {
                     key={tab}
                     headers={headers}
                     apiUrl={currentTab.apiUrl}
-                    param={gridParam}
+                    param={param}
                     pagination={10}
                     ref={gridRef}
                     onLoad={(rows) => setTotalCnt(rows.length)}

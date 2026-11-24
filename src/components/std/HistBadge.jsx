@@ -1,4 +1,7 @@
-/* 표준 변경 이력 배지 · 선택지 (변경 이력 조회 · 변경 상세 · 처리 이력) */
+import storeCode from "@/js/store/store-code.js";
+
+/* 표준 변경 이력 배지 · 선택지 (변경 이력 조회 · 변경 상세 · 처리 이력)
+   이름 · 순서는 공통코드 STD_CHG_TY · STD_PRCS_STTS (값은 서버 로직이 정하므로 고정, 색은 화면이 정한다) */
 
 /* 변경 유형 : 서버(StdHistDao.xml)가 구분 · 상태 · 직전 차수와 비교해 정한다 */
 const CHG_TY = {
@@ -26,21 +29,31 @@ export const STD_SE_OPTIONS = [
     { value: 'DOMAIN', label: '도메인' },
 ];
 
-export const CHG_TY_OPTIONS = Object.entries(CHG_TY).map(([value, { label }]) => ({ value, label }));
+const CHG_TY_DEFAULT = Object.entries(CHG_TY).map(([value, { label }]) => ({ value, label }));
+const PRCS_DEFAULT = ['APPROVED', 'PARTIAL', 'REJECTED'].map((value) => ({ value, label: PRCS[value].label }));
 
-export const PRCS_OPTIONS = ['APPROVED', 'PARTIAL', 'REJECTED'].map((value) => ({ value, label: PRCS[value].label }));
+/* 선택지 (렌더할 때 불러 공통코드 이름을 쓴다) */
+export function chgTyOptions() {
+    return storeCode.fixedOptions('STD_CHG_TY', CHG_TY_DEFAULT);
+}
 
-function Badge({ map, code }) {
-    const item = map[code] || { label: code || '-', className: '' };
-    return <span className={`std-badge ${item.className}`}>{item.label}</span>;
+/* 처리 이력 검색은 끝난 신청(승인 · 부분승인 · 반려)만 */
+export function prcsOptions() {
+    return storeCode.fixedOptions('STD_PRCS_STTS', PRCS_DEFAULT);
+}
+
+function Badge({ map, codeId, code }) {
+    const item = map[code];
+    const label = item ? storeCode.getName(codeId, code, item.label) : (code || '-');
+    return <span className={`std-badge ${item?.className ?? ''}`}>{label}</span>;
 }
 
 export function ChgTyBadge({ chgTy }) {
-    return <Badge map={CHG_TY} code={chgTy}/>;
+    return <Badge map={CHG_TY} codeId="STD_CHG_TY" code={chgTy}/>;
 }
 
 export function PrcsBadge({ sttsCd }) {
-    return <Badge map={PRCS} code={sttsCd}/>;
+    return <Badge map={PRCS} codeId="STD_PRCS_STTS" code={sttsCd}/>;
 }
 
 /* 'YYYY-MM-DD' (기간 검색 기본값) */

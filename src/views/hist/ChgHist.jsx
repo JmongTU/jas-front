@@ -4,7 +4,7 @@ import apiCall from "@/js/api-call.js";
 import Grid from '@/components/grid.jsx'
 import { Input, Select, DatePicker, FormProvider } from "@/components/InputForm.jsx"
 import ProjectRequired from "@/components/std/ProjectRequired.jsx"
-import { ChgTyBadge, STD_SE_OPTIONS, CHG_TY_OPTIONS, defaultPeriod, dateStr } from "@/components/std/HistBadge.jsx"
+import { ChgTyBadge, STD_SE_OPTIONS, chgTyOptions, defaultPeriod, dateStr } from "@/components/std/HistBadge.jsx"
 
 /* 변경 이력 조회 : 프로젝트 표준사전(확정 영역)의 변경 1건 = 차수 1개
    신규 · 명칭 변경 · 속성 변경 · 통합 · 폐기 배지, 엑셀 다운로드, 행을 누르면 변경 상세로 */
@@ -91,7 +91,7 @@ function ChgHistView() {
                         </div>
                         <div>
                             <label className="search-label">변경 유형</label>
-                            <Select id="chgTy" placeholder="전체 유형" options={CHG_TY_OPTIONS}/>
+                            <Select id="chgTy" placeholder="전체 유형" options={chgTyOptions()}/>
                         </div>
                         <div className="hist-period">
                             <label className="search-label">변경 기간</label>

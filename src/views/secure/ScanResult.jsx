@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ProjectRequired from "@/components/std/ProjectRequired.jsx";
 import { FailModal, ResultModal, ScanTable } from "@/components/secure/SecureParts.jsx";
-import { STTS, useScans } from "@/js/secure.js";
+import { scanSttsOptions, useScans } from "@/js/secure.js";
 
 /* =========================================================
    소스 보안 > 점검 결과 조회
@@ -41,7 +41,7 @@ function ScanResultView() {
                             <label className="search-label" htmlFor="scan-stts">상태</label>
                             <select id="scan-stts" className="form-input form-select" value={sttsCd} onChange={(e) => setSttsCd(e.target.value)}>
                                 <option value="">전체 상태</option>
-                                {Object.entries(STTS).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
+                                {scanSttsOptions().map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
                             </select>
                         </div>
                         <div>

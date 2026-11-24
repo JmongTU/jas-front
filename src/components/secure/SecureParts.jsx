@@ -3,7 +3,7 @@ import apiCall from "@/js/api-call.js";
 import storeMenu from "@/js/store/store-menu.js";
 import { Modal } from "@/components/chat/ChatModals.jsx";
 import Pagination from "@/components/Pagination.jsx";
-import { ACTION, FAIL_STEP, STTS, onApiError } from "@/js/secure.js";
+import { ACTION, FAIL_STEP, STTS, onApiError, scanSttsLabel } from "@/js/secure.js";
 
 /* =========================================================
    시큐어코딩 화면 부품 (views/secure/*)
@@ -16,7 +16,7 @@ import { ACTION, FAIL_STEP, STTS, onApiError } from "@/js/secure.js";
    ========================================================= */
 
 export function SttsBadge({ sttsCd }) {
-    const stts = STTS[sttsCd] || { label: sttsCd, className: "" };
+    const stts = { className: STTS[sttsCd]?.className ?? "", label: scanSttsLabel(sttsCd) };
     return <span className={`std-badge ${stts.className}`}>{stts.label}</span>;
 }
 

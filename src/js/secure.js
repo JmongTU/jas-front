@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import apiCall from "@/js/api-call.js";
+import storeCode from "@/js/store/store-code.js";
 
 /* 시큐어코딩 공통 (views/secure/* · components/secure/SecureParts.jsx) */
 
@@ -26,6 +27,15 @@ export const FAIL_STEP = {
     SAVE: "결과 저장",
     RESTART: "서버 재시작으로 중단",
 };
+
+/* 점검 상태 이름 · 선택지 : 공통코드 SCAN_STTS (이름 · 순서만, 값과 색은 고정) */
+export function scanSttsLabel(sttsCd) {
+    return storeCode.getName("SCAN_STTS", sttsCd, STTS[sttsCd]?.label ?? sttsCd);
+}
+
+export function scanSttsOptions() {
+    return storeCode.fixedOptions("SCAN_STTS", Object.entries(STTS).map(([value, { label }]) => ({ value, label })));
+}
 
 const POLL_MS = 3000;
 

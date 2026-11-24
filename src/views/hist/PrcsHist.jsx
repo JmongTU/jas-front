@@ -5,7 +5,7 @@ import Grid from '@/components/grid.jsx'
 import { Input, Select, DatePicker, FormProvider } from "@/components/InputForm.jsx"
 import ProjectRequired from "@/components/std/ProjectRequired.jsx"
 import ReqItemTable from "@/components/std/ReqItemTable.jsx"
-import { PrcsBadge, PRCS_OPTIONS, defaultPeriod, dateStr } from "@/components/std/HistBadge.jsx"
+import { PrcsBadge, prcsOptions, defaultPeriod, dateStr } from "@/components/std/HistBadge.jsx"
 
 /* 처리 이력 : 채팅 표준 신청 중 승인 · 부분승인 · 반려로 처리를 마친 결과 (조회 전용)
    처리일로부터 5년간 보관한 건만 보인다. 행을 누르면 신청 항목과 확정된 변경 이력을 아래에 펼친다 */
@@ -96,7 +96,7 @@ function PrcsHistView() {
                     <div className="search-row" onKeyDown={(e) => e.key === 'Enter' && search()}>
                         <div>
                             <label className="search-label">처리 결과</label>
-                            <Select id="sttsCd" placeholder="전체 ( 승인 / 부분승인 / 반려 )" options={PRCS_OPTIONS}/>
+                            <Select id="sttsCd" placeholder="전체 ( 승인 / 부분승인 / 반려 )" options={prcsOptions()}/>
                         </div>
                         <div className="hist-period">
                             <label className="search-label">처리 기간</label>

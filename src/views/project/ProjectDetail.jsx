@@ -3,8 +3,15 @@ import { useLocation, useNavigate } from "react-router-dom";
 import Grid from '@/components/grid.jsx'
 import apiCall from "@/js/api-call.js";
 import { Button, Input, Select, Textarea, FormProvider } from "@/components/InputForm.jsx"
+import storeCode from "@/js/store/store-code.js";
 
 const STATUS_CODE = "PROJECT_STATUS";   // 코드관리의 메인코드 ID (로그인 시 받아 둔 코드 사용)
+
+// 프로젝트 권한 : 공통코드 PRJ_AUTH (이름 · 정렬만 코드관리에서, 값 MNGR / USER 는 서버가 검사)
+const PRJ_AUTH_OPTIONS = [
+    { value: 'MNGR', label: '표준관리자' },
+    { value: 'USER', label: '사용자' },
+];
 
 const EMPTY_FORM = {
     projectId: "",
@@ -38,7 +45,9 @@ export default function ProjectDetail() {
                 ))}
             </select>
         ) : `${row.userNm} (${row.userId})` },
-        { title: '권한', field: 'authNm', render: (row) => row.authNm || '-' },
+        // 프로젝트 권한 : 표준관리자는 이 프로젝트의 표준 신청을 승인 · 반려하고 표준사전을 바로 고친다
+        { title: '프로젝트 권한', field: 'prjAuthCd', edit: { type: 'select', options: storeCode.fixedOptions('PRJ_AUTH', PRJ_AUTH_OPTIONS), default: 'USER' } },
+        { title: '시스템 권한', field: 'authNm', render: (row) => row.authNm || '-' },
         { title: '등록일자', field: 'crtDt', },
     ];
 
@@ -112,8 +121,8 @@ export default function ProjectDetail() {
     }
 
     function saveUsers(changes) {
-        const { addRows, delRows } = changes;
-        if (addRows.length + delRows.length === 0) {
+        const { addRows, delRows, updRows } = changes;
+        if (addRows.length + delRows.length + updRows.length === 0) {
             alert("변경된 내용이 없습니다.");
             return false;
         }
@@ -138,7 +147,8 @@ export default function ProjectDetail() {
         apiCall.post("/project/user",
             {
                 projectId: projectId,
-                addRows: addRows.map((row) => ({ userId: row.userId })),
+                addRows: addRows.map((row) => ({ userId: row.userId, prjAuthCd: row.prjAuthCd || 'USER' })),
+                updRows: updRows.map((row) => ({ userId: row.userId, prjAuthCd: row.prjAuthCd })),
                 delRows: delRows.map((row) => ({ userId: row.userId })),
             },
             () => {
