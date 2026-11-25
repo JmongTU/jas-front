@@ -239,7 +239,7 @@ function parseColumn(src, d, tableName) {
             const expr = d.slice(from, i);
             const raw = rawOf(src, expr);
             if (/^nextval\(/i.test(raw)) column.ai = true;                  // PostgreSQL SERIAL 이 만든 기본값
-            else if (!/^null$/i.test(raw)) column.def = expr.length === 1 && expr[0].type === 'str' ? expr[0].value : raw;
+            else if (!/^null$/i.test(raw)) column.def = raw;     // 문자열은 따옴표까지 그대로 둔다 ('BASIC' → 'BASIC')
         } else if (isWord(t, 'PRIMARY')) {
             column.pk = true;
             i += isWord(next, 'KEY') ? 2 : 1;
