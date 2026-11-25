@@ -6,6 +6,7 @@ import storeProject from "@/js/store/store-project.js";
 import { Button, Input, Select, FormProvider } from "@/components/InputForm.jsx";
 import DdlExtractModal from "@/components/ddl/DdlExtractModal.jsx";
 import DdlUploadModal from "@/components/ddl/DdlUploadModal.jsx";
+import Pagination from "@/components/Pagination.jsx";
 
 const PAGE_SIZE = 15;
 
@@ -30,23 +31,7 @@ function Flag({ on, kind }) {
 // 간단한 페이지 이동 (검색 결과가 한 페이지를 넘을 때)
 function Pager({ total, page, setPage }) {
     const totalPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
-    if (totalPage <= 1) return null;
-
-    // 현재 페이지 앞뒤 2개만 번호로 보여 준다
-    const from = Math.max(1, Math.min(page - 2, totalPage - 4));
-    const to = Math.min(totalPage, from + 4);
-    const numbers = [];
-    for (let n = from; n <= to; n += 1) numbers.push(n);
-
-    return (
-        <div className="pagination">
-            <button className="pg-btn" disabled={page === 1} onClick={() => setPage(page - 1)}>‹</button>
-            {numbers.map((n) => (
-                <button key={n} className={"pg-btn" + (n === page ? " active" : "")} onClick={() => setPage(n)}>{n}</button>
-            ))}
-            <button className="pg-btn" disabled={page === totalPage} onClick={() => setPage(page + 1)}>›</button>
-        </div>
-    );
+    return <Pagination page={page} totalPage={totalPage} setPage={setPage} hideSingle />;
 }
 
 /**

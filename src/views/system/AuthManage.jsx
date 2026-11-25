@@ -2,8 +2,10 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Grid from '@/components/grid.jsx'
 import apiCall from "@/js/api-call.js";
+import storeCode from "@/js/store/store-code.js";
 import { Button, Input, FormProvider } from "@/components/InputForm.jsx"
 
+// 사용여부 : 공통코드 C001 (이름 · 정렬만 코드관리에서, 값 Y / N 은 고정)
 const USE_YN_OPTIONS = [
     { value: 'Y', label: '사용' },
     { value: 'N', label: '미사용' },
@@ -14,7 +16,7 @@ export default function AuthManage() {
         { title: '권한ID', field: 'authId', edit: { type: 'text', required: true, createOnly: true }, },
         { title: '권한명', field: 'authNm', edit: { type: 'text', required: true }, },
         { title: '권한설명', field: 'authDc', edit: { type: 'text' }, },
-        { title: '사용여부', field: 'useYn', edit: { type: 'select', options: USE_YN_OPTIONS, default: 'Y' }, },
+        { title: '사용여부', field: 'useYn', edit: { type: 'select', options: storeCode.fixedOptions('C001', USE_YN_OPTIONS), default: 'Y' }, },
         { title: '생성일자', field: 'crtDt', },
     ];
     const gridAPIUrl = '/system/auth';

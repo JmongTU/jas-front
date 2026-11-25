@@ -5,6 +5,7 @@ import App from '@//App.jsx'
 import "react-datepicker/dist/react-datepicker.css";
 import "@/css/style.css";
 import "@/css/base.css";
+import "@/css/chat.css";
 
 createRoot(document.getElementById('root')).render(
   // <StrictMode>

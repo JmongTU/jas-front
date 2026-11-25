@@ -3,6 +3,7 @@ import apiCall from "@/js/api-call.js";
 import { v4 as uuidv4 } from "uuid";
 import Button from "@/components/form/Button.jsx";
 import storeMenu from "@/js/store/store-menu.js";
+import Pagination from "@/components/Pagination.jsx";
 
 /**
  * tree : { idField, parentField, storageKey? }
@@ -278,25 +279,7 @@ export default function Grid({ headers = [], apiUrl = '', param = {}, pagination
             </div>
 
             {pagination > 0 && (
-                <div className="pagination">
-                    <button className="pg-btn" disabled={curPage === 1} onClick={() => setPage(curPage - 1)}>‹</button>
-                    {[-2, -1, 0, 1, 2].map((n) => {
-                        const nowPage = curPage + n;
-                        if (nowPage < 1 || nowPage > totalPage) {
-                            return null;
-                        }
-                        return (
-                            <button
-                                key={nowPage}
-                                className={"pg-btn" + (0 === n ? " active" : "")}
-                                onClick={() => setPage(nowPage)}
-                            >
-                                {nowPage}
-                            </button>
-                        );
-                    })}
-                    <button className="pg-btn" disabled={curPage === totalPage} onClick={() => setPage(curPage + 1)}>›</button>
-                </div>
+                <Pagination page={curPage} totalPage={totalPage} setPage={setPage} />
             )}
         </div>
     );

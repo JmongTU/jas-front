@@ -1,5 +1,6 @@
 import storeMenu from '@/js/store/store-menu.js'
 import storeSession from '@/js/store/store-session.js'
+import storeChat from '@/js/store/store-chat.js'
 import { landingPath } from '@/js/default-menu.js'
 import {NavLink, useLocation, useNavigate} from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
@@ -99,19 +100,25 @@ function MenuIcon({ icon }) {
    1단계(대시보드 · 데이터표준 · 소스 보안 ...)는 굵은 제목 모양이고, 기본은 1단계만 보인다
    아이콘은 메뉴에 지정된 것만 그린다 (지금은 1단계만 지정) */
 function MenuNode({ node, depth = 1 }) {
-    const { pathname } = useLocation();
-    const [toggle, setToggle] = useState({ path: null, open: false });
+    // key : 화면을 옮길 때마다 바뀐다. 경로(pathname)로 기억하면 예전에 고정했던 화면으로 돌아왔을 때
+    //       그 그룹이 다시 펼쳐진다 (예: 표준단어 관리에서 변경 이력을 펼쳤다가 이동 → 다시 표준단어 관리로 오면 변경 이력도 열림)
+    const { pathname, key: locationKey } = useLocation();
+    const [toggle, setToggle] = useState({ key: null, open: false });
+    const chatPath = storeChat((state) => state.path);
     const children = (node.childrows || []).filter((c) => c.leftMenuYn === 'Y');
     const hasChildren = children.length > 0;
 
     if (node.menuUrl && !hasChildren) {
         return (
-            <NavLink
-                to={node.menuUrl}
-                className={({ isActive }) => "nav-item" + (depth === 1 ? " nav-top" : "") + (isActive ? " active" : "")}
-            >
-                <MenuIcon icon={node.icon}/> {node.menuNm}
-            </NavLink>
+            <>
+                <NavLink
+                    to={node.menuUrl}
+                    className={({ isActive }) => "nav-item" + (depth === 1 ? " nav-top" : "") + (isActive ? " active" : "")}
+                >
+                    <MenuIcon icon={node.icon}/> {node.menuNm}
+                </NavLink>
+                {node.menuUrl === chatPath && <ChatChannelNav />}
+            </>
         );
     }
 
@@ -120,10 +127,10 @@ function MenuNode({ node, depth = 1 }) {
         // 지금 화면이 들어 있는 그룹은 늘 펼쳐 두고 눌러도 닫지 않는다
         // 직접 고정한 상태는 그 화면에서만 유지하고, 다른 화면으로 가면 다시 현재 위치 기준으로 정한다
         const activeInside = containsPath(node, pathname);
-        const pinned = toggle.path === pathname && toggle.open;
+        const pinned = toggle.key === locationKey && toggle.open;
         const open = activeInside || pinned;
         const press = () => {
-            if (!activeInside) setToggle({ path: pathname, open: !pinned });
+            if (!activeInside) setToggle({ key: locationKey, open: !pinned });
         };
         return (
             <div className={"nav-group" + (depth === 1 ? " nav-top-group" : "") + (open ? " open" : "") + (activeInside ? " active-inside" : "")}>
@@ -143,4 +150,49 @@ function MenuNode({ node, depth = 1 }) {
     }
 
     return null;
+}
+/* 채팅 화면에서 채팅 메뉴 아래에 채널 목록 펼침 (미읽음 배지 포함) */
+function ChatChannelNav() {
+    const channels = storeChat((state) => state.channels);
+    const activeId = storeChat((state) => state.activeId);
+    const connected = storeChat((state) => state.connected);
+    const select = storeChat((state) => state.select);
+
+    if (channels.length === 0) return null;
+
+    const groups = [
+        ["채널", channels.filter((c) => c.channelSe !== "DM")],
+        ["다이렉트 메시지", channels.filter((c) => c.channelSe === "DM")],
+    ];
+
+    return (
+        <nav className="nav-sub open" aria-label="채팅 채널">
+            {groups.filter(([, list]) => list.length > 0).map(([label, list]) => (
+                <div key={label}>
+                    <div className="nav-sub-label">{label}</div>
+                    {list.map((channel) => {
+                        const active = channel.channelId === activeId;
+                        const unread = !active && channel.unreadCnt > 0;
+                        return (
+                            <button
+                                key={channel.channelId}
+                                type="button"
+                                className={"nav-item nav-channel" + (active ? " active" : "") + (unread ? " unread" : "")}
+                                aria-current={active ? "page" : undefined}
+                                onClick={() => select?.(channel.channelId)}
+                            >
+                                <span className="name">{channel.channelSe === "DM" ? "@" : "#"} {channel.channelNm}</span>
+                                {unread && (
+                                    <span className="nav-badge" aria-label={`읽지 않은 메시지 ${channel.unreadCnt}건`}>
+                                        {channel.unreadCnt > 99 ? "99+" : channel.unreadCnt}
+                                    </span>
+                                )}
+                            </button>
+                        );
+                    })}
+                </div>
+            ))}
+            {!connected && <div className="nav-sub-label">실시간 연결 중…</div>}
+        </nav>
+    );
 }
