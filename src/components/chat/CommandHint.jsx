@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import apiCall from "@/js/api-call.js";
+import storeProject from "@/js/store/store-project.js";
+import storeSession from "@/js/store/store-session.js";
 import { SEARCH_EXAMPLES, STD_SE_LABEL, commandHelpFor } from "@/js/chat-util.js";
 
 const SEARCH_PATTERN = /^\/조회(?:\s+([\s\S]*))?$/;
+const MENTION_PATTERN = /(^|\s)@([^\s@]*)$/;      // 맨 끝에서 입력 중인 @멘션 (앞은 줄 처음이나 공백)
+const PRJ_AUTH_LABEL = { MNGR: "표준관리자", USER: "팀원" };
 const SUGGEST_DELAY_MS = 250;
 
 /**
@@ -10,6 +14,7 @@ const SUGGEST_DELAY_MS = 250;
  * - "/"  만 입력 중     : 명령어 목록과 사용법 (입력한 앞글자로 거름)
  * - "/조회 [검색어]"    : 검색어로 시작하는 표준단어 · 용어 · 동의어 미리보기 (실제 /조회 와 같은 검색)
  * - "/신청 " 등 인자 없음 : 해당 명령어 사용법과 예시
+ * - "@" · "@이름 앞글자"   : 선택한 프로젝트의 팀원 목록 (이름 · 아이디로 거름, 나는 뺀다)
  * 위 · 아래 화살표로 고르고 Enter · Tab 으로 입력창에 넣는다. Esc 로 닫는다.
  * 선택 가능한 항목이 없으면 키 입력은 그대로 입력창으로 간다 (Enter 전송 등).
  */
@@ -18,8 +23,9 @@ export function useCommandHint(value, onChange, isManager) {
     const [active, setActive] = useState(-1);
     const [closedFor, setClosedFor] = useState(null);
     const requestSeq = useRef(0);
+    const members = useProjectMembers();
 
-    const hint = buildHint(value, suggest, commandHelpFor(isManager));
+    const hint = mentionHint(value, members) ?? buildHint(value, suggest, commandHelpFor(isManager));
     const items = hint?.items ?? [];
     const keyword = hint?.type === "SEARCH" ? hint.keyword : "";
 
@@ -77,6 +83,45 @@ export function useCommandHint(value, onChange, isManager) {
     }
 
     return { open, hint, items, active, setActive, apply, handleKeyDown };
+}
+
+/** 선택한 프로젝트의 팀원 (채팅 화면을 열 때 한 번 받는다) */
+function useProjectMembers() {
+    const [members, setMembers] = useState([]);
+    const projectId = storeProject.useSelectedProjectId();
+
+    useEffect(() => {
+        if (!projectId) return;
+        const myId = storeSession.getUserId();
+        apiCall.get("/project/user", { projectId },
+            (list) => setMembers((list ?? []).filter((u) => u.userId !== myId)),
+            () => setMembers([]));
+    }, [projectId]);
+
+    return members;
+}
+
+/** 맨 끝의 "@앞글자" 를 팀원으로 바꾼다. 이름의 공백은 빼서 넣는다 (메시지에서 @이름 한 덩어리로 강조되도록) */
+function mentionHint(value, members) {
+    const match = value.match(MENTION_PATTERN);
+    if (!match) return null;
+    const query = match[2].toLowerCase();
+    const head = value.slice(0, value.length - match[2].length - 1);     // "@앞글자" 앞까지
+    const items = members
+        .filter((u) => !query || (u.userNm ?? "").toLowerCase().includes(query) || u.userId.toLowerCase().includes(query))
+        .map((u) => ({
+            key: u.userId,
+            badge: PRJ_AUTH_LABEL[u.prjAuthCd] ?? "팀원",
+            title: u.userNm || u.userId,
+            abbr: u.userId,
+            insert: `${head}@${(u.userNm || u.userId).replace(/\s+/g, "")} `,
+        }));
+    return {
+        type: "MENTION",
+        title: items.length > 0 ? "팀원 멘션" : `"${match[2]}" 과 맞는 팀원이 없습니다`,
+        note: items.length > 0 ? "선택한 프로젝트의 팀원입니다." : null,
+        items,
+    };
 }
 
 function buildHint(value, suggest, commands) {

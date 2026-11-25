@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import Grid from '@/components/grid.jsx'
 import apiCall from "@/js/api-call.js";
-import { Input, Select, FormProvider } from "@/components/InputForm.jsx"
+import { Input, Select, DatePicker, FormProvider } from "@/components/InputForm.jsx"
 import StdBadge from "@/components/std/StdBadge.jsx"
 import ProjectRequired from "@/components/std/ProjectRequired.jsx"
 import { DomainFormModal, TermFormModal, UploadModal, useStdManager } from "@/components/std/StdEditModals.jsx"
 import CodeValPanel from "@/components/std/CodeValPanel.jsx"
-import { dmnLabel, dmnTitle } from "@/js/std-domain.js"
+import { dmnLabel, dmnTitle, listCount, recentMonth } from "@/js/std-domain.js"
 
 /* 표준용어 관리 (UID_DST_DIC_002) : 용어 관리 / 도메인 관리 / 코드 관리
    선택한 프로젝트의 자체 표준(JAS)만 본다. 공통 표준은 공통표준 조회 메뉴에서 본다
@@ -28,6 +28,7 @@ const TERM_HEADERS = [
     { title: '데이터 타입', field: 'dataType', render: (row) => <span className="std-abbr">{row.dataType || '-'}</span> },
     { title: '개인정보', field: 'prvcYn', className: 'center', render: (row) => YN_MARK(row.prvcYn) },
     { title: '암호화', field: 'encptYn', className: 'center', render: (row) => YN_MARK(row.encptYn) },
+    { title: '수정일', field: 'mdfcnDt' },
     { title: '상태', field: 'sttsCd', render: (row) => <StdBadge sttsCd={row.sttsCd}/> },
 ];
 
@@ -38,6 +39,7 @@ const DOMAIN_HEADERS = [
     { title: '데이터 타입', field: 'dataType', render: (row) => <span className="std-abbr">{row.dataType}</span> },
     { title: '설명', field: 'dmnDc' },
     { title: '사용 용어 수', field: 'termCnt' },
+    { title: '수정일', field: 'mdfcnDt' },
 ];
 
 const HEADERS = { term: TERM_HEADERS, domain: DOMAIN_HEADERS };
@@ -55,13 +57,18 @@ function actionHeader(onEdit, onDelete) {
     };
 }
 
+/* 조회조건 기본값 : 수정일자는 최근 한 달 */
+function initParam() {
+    return { srcSe: "JAS", dmnId: "", ...recentMonth(), keyword: "" };
+}
+
 export default function TermManage() {
     return <ProjectRequired title="표준용어 관리"><TermManageView/></ProjectRequired>;
 }
 
 function TermManageView() {
     const [tab, setTab] = useState('term');
-    const [param, setParam] = useState({ srcSe: "JAS", dmnId: "", keyword: "" });
+    const [param, setParam] = useState(initParam);
     const [domainOptions, setDomainOptions] = useState([]);
     const [totalCnt, setTotalCnt] = useState(0);
     const [modal, setModal] = useState(null);       // { type: 'term', term } | { type: 'upload' }
@@ -84,7 +91,7 @@ function TermManageView() {
     }
 
     function reset() {
-        setParam({ srcSe: "JAS", dmnId: "", keyword: "" });
+        setParam(initParam());
     }
 
     function afterSave() {
@@ -118,7 +125,7 @@ function TermManageView() {
                 {/* ───────── 제목 영역 ───────── */}
                 <div className="board-title">
                     <h1>표준용어 관리</h1>
-                    <p>선택한 프로젝트의 표준단어 조합으로 만든 자체 표준용어와 도메인을 조회합니다. 공통 표준은 공통표준 조회 메뉴에서 봅니다. 최대 1,000건까지 표시합니다.</p>
+                    <p>선택한 프로젝트의 표준단어 조합으로 만든 자체 표준용어와 도메인을 조회합니다. 공통 표준은 공통표준 조회 메뉴에서 봅니다.</p>
                 </div>
 
                 {/* ───────── 검색조건 영역 ───────── */}
@@ -128,6 +135,12 @@ function TermManageView() {
                             <label className="search-label">도메인</label>
                             <Select id="dmnId" placeholder="전체 도메인" options={domainOptions}
                                     disabled={tab !== 'term'}/>
+                        </div>
+                        <div className="hist-period std-period" style={isCode ? { display: 'none' } : undefined}>
+                            <label className="search-label">수정일자</label>
+                            <DatePicker id="fromDt" className="form-input"/>
+                            <span>~</span>
+                            <DatePicker id="toDt" className="form-input"/>
                         </div>
                         <div>
                             <label className="search-label">검색어</label>
@@ -167,7 +180,7 @@ function TermManageView() {
                 {/* ───────── 목록 영역 ───────── */}
                 {isCode ? (
                     <CodeValPanel keyword={param.keyword} isManager={isManager} ref={codeRef}
-                                  onLoad={(rows) => setTotalCnt(rows.length)}/>
+                                  onLoad={(rows) => setTotalCnt(rows.length.toLocaleString())}/>
                 ) : (
                     <Grid
                         key={tab}
@@ -176,7 +189,7 @@ function TermManageView() {
                         param={param}
                         pagination={10}
                         ref={gridRef}
-                        onLoad={(rows) => setTotalCnt(rows.length)}
+                        onLoad={(rows) => setTotalCnt(listCount(rows))}
                     />
                 )}
             </div>

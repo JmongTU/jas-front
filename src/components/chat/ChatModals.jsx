@@ -4,7 +4,7 @@ import { missingFields } from "@/js/chat-util.js";
 const SE_NM = { WORD: "표준단어", TERM: "표준용어", DOMAIN: "도메인", CODE: "코드값" };
 const RESULT_TONE = { 적합: "ok", 경고: "warn", 위반: "danger" };
 
-export function Modal({ title, onClose, footer, wide, children }) {
+export function Modal({ title, onClose, footer, wide, className, children }) {
     const dialogRef = useRef(null);
     const onCloseRef = useRef(onClose);
 
@@ -22,7 +22,7 @@ export function Modal({ title, onClose, footer, wide, children }) {
 
     return (
         <div className="chat-modal-dim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-            <div ref={dialogRef} className={"chat-modal" + (wide ? " wide" : "")} role="dialog" aria-modal="true" aria-label={title}>
+            <div ref={dialogRef} className={"chat-modal" + (wide ? " wide" : "") + (className ? " " + className : "")} role="dialog" aria-modal="true" aria-label={title}>
                 <div className="chat-modal-head">
                     <h3>{title}</h3>
                     <button type="button" className="chat-modal-close" aria-label="닫기" onClick={onClose}>×</button>

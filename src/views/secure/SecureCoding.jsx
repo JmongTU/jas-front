@@ -30,6 +30,7 @@ function SecureCodingView() {
     const [modal, setModal] = useState(null);       // { type: 'result' | 'fail', scan }
     const fileRef = useRef(null);
     const canScan = storeMenu.hasAuth(["C"]);    // 점검 시작은 등록(C) 권한
+    const canResult = storeMenu.hasAuth(["R"], "/secure/ScanResult");
 
     function toggleExt(ext) {
         setExts((prev) => prev.includes(ext) ? prev.filter((e) => e !== ext) : [...prev, ext]);
@@ -108,7 +109,8 @@ function SecureCodingView() {
                 {/* ───────── 최근 점검 ───────── */}
                 <div className="sec-section-head">
                     <h2>최근 점검 <span className="std-sub">{Math.min(scans.length, RECENT_CNT)} / {scans.length}건</span></h2>
-                    <button type="button" className="btn-reset" onClick={() => navigate("/secure/ScanResult")}>전체 결과 보기 ›</button>
+                    {/* 점검 결과 조회 메뉴는 관리자만 (일반 사용자는 이 화면의 최근 점검에서 결과를 본다) */}
+                    {canResult && <button type="button" className="btn-reset" onClick={() => navigate("/secure/ScanResult")}>전체 결과 보기 ›</button>}
                 </div>
                 <ScanTable scans={scans.slice(0, RECENT_CNT)} running={running} onRefresh={reload}
                            onResult={(scan) => setModal({ type: "result", scan })}

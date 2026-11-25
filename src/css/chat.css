@@ -4,6 +4,18 @@
    색상 · 모서리 · 버튼은 base.css 토큰과 홈 · 게시판 화면 기준
    ========================================================= */
 
+/* 상태 색 토큰 : 채팅 밖(시큐어코딩 · 표준사전 화면, 공용 모달)에서도 쓰므로 전역에 둔다 */
+:root {
+    --chat-ok:        var(--green-700);
+    --chat-ok-bg:     var(--green-50);
+    --chat-warn:      #a8742a;
+    --chat-warn-bg:   #fbf3e3;
+    --chat-danger:    #b5574a;
+    --chat-danger-bg: #fbeeee;
+    --chat-focus:     0 0 0 3px rgba(151, 196, 89, 0.18);
+    --chat-mono:      ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
 .chat-page {
     --chat-ok:        var(--green-700);
     --chat-ok-bg:     var(--green-50);

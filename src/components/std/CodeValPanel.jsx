@@ -170,7 +170,7 @@ export default function CodeValPanel({ keyword, isManager, onLoad, ref }) {
                             </tbody>
                         </table>
                     </div>
-                    {!isManager && <p className="std-sub code-val-guide">코드값은 이 프로젝트의 표준관리자만 고칠 수 있습니다.</p>}
+                    {!isManager && <p className="std-sub code-val-guide">코드값은 이 프로젝트의 표준관리자와 DB관리자만 고칠 수 있습니다.</p>}
                 </div>
             )}
         </>

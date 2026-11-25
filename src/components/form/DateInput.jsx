@@ -67,7 +67,13 @@ export default function DateInput({
             dateFormat="yyyy-MM-dd"
             popperPlacement="bottom-start"
             style={style}
-            onKeyDown={(e) => e.preventDefault()}
+            // 달력으로만 고른다 : 브라우저 자동완성(이전 입력값 목록) 끄고, 키 입력 · 붙여넣기 · 한글 조합 입력을 막는다
+            autoComplete="off"
+            onKeyDown={(e) => {
+                e.preventDefault();
+                if (e.key === 'Backspace' || e.key === 'Delete') handleChange(null);    // 지우기만 키보드로 허용
+            }}
+            onChangeRaw={(e) => { if (e?.target instanceof HTMLInputElement) e.preventDefault(); }}    // 달력 클릭은 그대로 두고 입력칸 글자 변경만 무시
         />
     );
 }

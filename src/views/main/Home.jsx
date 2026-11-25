@@ -86,7 +86,7 @@ export default function Home() {
                 <StatCard ic="🛡️" label="즉시 수정 보안 약점" num={hasProject ? (scan ? scan.fixCnt : '-') : '-'}
                           sub={hasProject ? (scan ? `최근 점검 ${scanSttsLabel(scan.sttsCd)} · 검토 ${scan.reviewCnt ?? 0}건` : '점검 이력 없음') : ''}
                           warn={Number(scan?.fixCnt) > 0}
-                          onClick={canGo(PATH.scan) && hasProject ? () => go(scan ? PATH.scanResult : PATH.scan) : null}/>
+                          onClick={canGo(PATH.scan) && hasProject ? () => go(scan && canGo(PATH.scanResult) ? PATH.scanResult : PATH.scan) : null}/>
             </div>
 
             <div className="grid2">

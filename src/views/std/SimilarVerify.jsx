@@ -120,7 +120,7 @@ function SimilarVerifyView() {
                 {/* ───────── 버튼 영역 ───────── */}
                 <div className="board-buttons">
                     <div className="btn-left std-sub">
-                        조회 결과 {totalCnt}쌍{!isManager && ' · 동의어 등록 · 반려는 표준관리자만 할 수 있습니다.'}
+                        조회 결과 {totalCnt}쌍{!isManager && ' · 동의어 등록 · 반려는 표준관리자와 DB관리자만 할 수 있습니다.'}
                     </div>
                     <div className="btn-right">
                         <button className="btn-search" onClick={search}>🔍 조회</button>

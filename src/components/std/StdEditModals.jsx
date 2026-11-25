@@ -350,7 +350,8 @@ export function UploadModal({ stdSe, onClose, onSaved }) {
         apiCall.upload("/std/upload", formData, (res) => {
             setUploading(false);
             if (res.ok) {
-                alert(`${seNm} ${res.count}건을 등록했습니다.`);
+                alert(`${seNm} ${res.count}건을 등록했습니다.`
+                    + (res.skipCnt > 0 ? `\n이미 같은 명칭 · 약어로 등록된 ${res.skipCnt}건은 건너뛰었습니다.` : ""));
                 onSaved();
             } else {
                 setResult(res);
@@ -375,7 +376,7 @@ export function UploadModal({ stdSe, onClose, onSaved }) {
             <p className="chat-modal-desc">
                 양식의 2번째 행부터 입력해 올리세요(.xlsx · .csv, 최대 2,000행).
                 {stdSe === "TERM" && " 구성 단어는 미리 표준단어로 등록돼 있어야 하고, 도메인은 도메인 약어로 적습니다."}
-                {" "}모든 행이 검사를 통과해야 등록되며, 하나라도 틀리면 아무것도 저장하지 않습니다.
+                {" "}이미 같은 명칭 · 약어로 등록된 행은 건너뜁니다. 나머지 행이 모두 검사를 통과해야 등록되며, 하나라도 틀리면 아무것도 저장하지 않습니다.
             </p>
             <div className="std-upload-row">
                 <button type="button" className="chat-btn" onClick={downloadTemplate}>⬇ 양식 받기</button>
@@ -385,6 +386,7 @@ export function UploadModal({ stdSe, onClose, onSaved }) {
                 <div className="std-upload-errors">
                     <div className="std-check-msg danger">
                         {result.total}행 중 오류 {result.errorCnt}건이 있어 등록하지 않았습니다. 고친 뒤 다시 올려 주세요.
+                        {result.skipCnt > 0 && ` (이미 등록된 ${result.skipCnt}건은 건너뜀)`}
                         {result.errorCnt > result.errors.length && ` (앞의 ${result.errors.length}건만 표시)`}
                     </div>
                     <ul>

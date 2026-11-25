@@ -4,7 +4,7 @@ import Grid from '@/components/grid.jsx'
 import { Input, Select, FormProvider } from "@/components/InputForm.jsx"
 import StdBadge, { SRC_OPTIONS } from "@/components/std/StdBadge.jsx"
 import ProjectRequired from "@/components/std/ProjectRequired.jsx"
-import { dmnLabel, dmnTitle } from "@/js/std-domain.js"
+import { dmnLabel, dmnTitle, listCount } from "@/js/std-domain.js"
 
 /* 공통표준 조회 : 기후부(MCEE) · 환경공단(KECO) · 행정안전부(MOIS) · 2차(HWIS2) 공통 표준의 단어 · 용어 · 도메인 (조회 전용)
    모든 프로젝트가 같이 보는 원본이다. 프로젝트 표준으로 쓰려면 표준사전 가져오기 · 채팅 신청으로 가져온다
@@ -35,7 +35,7 @@ const HEADERS = {
         SRC_HEADER,
         { title: '표준용어명', field: 'termNm' },
         { title: '영문약어', field: 'engAbbrNm', render: (row) => abbr(row.engAbbrNm) },
-        { title: '구성 단어', field: 'cmpsWordNm', render: (row) => row.cmpsWordNm || '-' },
+        { title: '구성 단어', field: 'cmpsWordNm', className: 'col-desc', render: (row) => <div className="cell-desc" title={row.cmpsWordNm || undefined}>{row.cmpsWordNm || '-'}</div> },
         {
             title: '도메인', field: 'dmnNm',
             render: (row) => <span title={dmnTitle(row)}>{row.dmnAbbr ? `${row.dmnAbbr} (${dmnLabel(row)})` : (dmnLabel(row) || '-')}</span>,
@@ -51,7 +51,8 @@ const HEADERS = {
         { title: '그룹', field: 'dmnGroupNm', render: (row) => row.dmnGroupNm || '-' },
         { title: '분류어', field: 'dmnAbbr', render: (row) => abbr(row.dmnAbbr) },
         { title: '데이터 타입', field: 'dataType', render: (row) => abbr(row.dataType) },
-        { title: '설명', field: 'dmnDc' },
+        // 설명은 길이가 제각각이라 칸 너비를 고정하고, 길면 줄을 바꿔 칸 안에서만 세로 스크롤
+        { title: '설명', field: 'dmnDc', className: 'col-desc', render: (row) => <div className="cell-desc" title={row.dmnDc || undefined}>{row.dmnDc || '-'}</div> },
         { title: '사용 용어 수', field: 'termCnt' },
     ],
 };
@@ -83,7 +84,7 @@ function CmnStdView() {
                 {/* ───────── 제목 영역 ───────── */}
                 <div className="board-title">
                     <h1>공통표준 조회</h1>
-                    <p>기후부 · 환경공단 · 행정안전부 · 2차 공통 표준의 단어 · 용어 · 도메인을 조회합니다. 모든 프로젝트가 같이 보는 원본이라 여기서 고치지 않습니다. 최대 1,000건까지 표시합니다.</p>
+                    <p>기후부 · 환경공단 · 행정안전부 · 2차 공통 표준의 단어 · 용어 · 도메인을 조회합니다. 모든 프로젝트가 같이 보는 원본이라 여기서 고치지 않습니다. 한 번에 1,000건까지 표시하니 더 보려면 검색어로 좁혀 주세요.</p>
                 </div>
 
                 {/* ───────── 검색조건 영역 ───────── */}
@@ -131,7 +132,7 @@ function CmnStdView() {
                     param={gridParam}
                     pagination={10}
                     ref={gridRef}
-                    onLoad={(rows) => setTotalCnt(rows.length)}
+                    onLoad={(rows) => setTotalCnt(listCount(rows))}
                 />
             </div>
         </div>

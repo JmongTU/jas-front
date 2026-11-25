@@ -37,6 +37,21 @@ export function scanSttsOptions() {
     return storeCode.fixedOptions("SCAN_STTS", Object.entries(STTS).map(([value, { label }]) => ({ value, label })));
 }
 
+/* 오탐 신청 상태 : 사용자가 신청하면 관리자(오탐 관리 수정 권한)가 승인 · 반려. 이름 · 순서는 공통코드 SEC_FP_REQ_STTS */
+export const FP_REQ = {
+    WAIT: { label: "오탐 신청", tone: "warn" },
+    APPROVED: { label: "오탐 승인", tone: "muted" },
+    REJECTED: { label: "신청 반려", tone: "danger" },
+};
+
+export function fpReqLabel(sttsCd) {
+    return storeCode.getName("SEC_FP_REQ_STTS", sttsCd, FP_REQ[sttsCd]?.label ?? sttsCd);
+}
+
+export function fpReqOptions() {
+    return storeCode.fixedOptions("SEC_FP_REQ_STTS", Object.entries(FP_REQ).map(([value, { label }]) => ({ value, label })));
+}
+
 const POLL_MS = 3000;
 
 export function onApiError(err) {

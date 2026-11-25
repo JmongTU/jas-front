@@ -1,11 +1,11 @@
 import { useRef, useState } from "react";
 import apiCall from "@/js/api-call.js";
 import Grid from '@/components/grid.jsx'
-import { Input, Select, FormProvider } from "@/components/InputForm.jsx"
+import { Input, Select, DatePicker, FormProvider } from "@/components/InputForm.jsx"
 import StdBadge, { sttsOptions } from "@/components/std/StdBadge.jsx"
 import ProjectRequired from "@/components/std/ProjectRequired.jsx"
 import { UploadModal, WordFormModal, useStdManager } from "@/components/std/StdEditModals.jsx"
-import { dmnLabel, dmnTitle } from "@/js/std-domain.js"
+import { dmnLabel, dmnTitle, listCount, recentMonth } from "@/js/std-domain.js"
 
 /* 표준단어 관리 (UID_DST_DIC_001) : 단어 관리 / 유사어
    폐기예정 단어는 단어 관리 탭에서 상태로 거른다 (따로 탭을 두지 않는다)
@@ -35,6 +35,7 @@ const WORD_HEADERS = [
             </>
         ),
     },
+    { title: '수정일', field: 'mdfcnDt' },
     { title: '상태', field: 'sttsCd', render: (row) => <StdBadge sttsCd={row.sttsCd}/> },
 ];
 
@@ -63,13 +64,18 @@ function actionHeader(onEdit, onDelete) {
     };
 }
 
+/* 조회조건 기본값 : 수정일자는 최근 한 달 */
+function initParam() {
+    return { srcSe: "JAS", sttsCd: "", ...recentMonth(), keyword: "" };
+}
+
 export default function WordManage() {
     return <ProjectRequired title="표준단어 관리"><WordManageView/></ProjectRequired>;
 }
 
 function WordManageView() {
     const [tab, setTab] = useState('word');
-    const [param, setParam] = useState({ srcSe: "JAS", sttsCd: "", keyword: "" });
+    const [param, setParam] = useState(initParam);
     const [totalCnt, setTotalCnt] = useState(0);
     const [modal, setModal] = useState(null);       // { type: 'word', word } | { type: 'upload' }
     const gridRef = useRef(null);
@@ -82,7 +88,7 @@ function WordManageView() {
     }
 
     function reset() {
-        setParam({ srcSe: "JAS", sttsCd: "", keyword: "" });
+        setParam(initParam());
     }
 
     function afterSave() {
@@ -108,7 +114,7 @@ function WordManageView() {
                 {/* ───────── 제목 영역 ───────── */}
                 <div className="board-title">
                     <h1>표준단어 관리</h1>
-                    <p>선택한 프로젝트의 자체 표준단어를 조회합니다. 공통 표준은 공통표준 조회 메뉴에서 봅니다. 최대 1,000건까지 표시합니다.</p>
+                    <p>선택한 프로젝트의 자체 표준단어를 조회합니다. 공통 표준은 공통표준 조회 메뉴에서 봅니다.</p>
                 </div>
 
                 {/* ───────── 검색조건 영역 ───────── */}
@@ -118,6 +124,12 @@ function WordManageView() {
                             <label className="search-label">상태</label>
                             <Select id="sttsCd" placeholder="전체 상태" options={sttsOptions()}
                                     disabled={tab !== 'word'}/>
+                        </div>
+                        <div className="hist-period std-period">
+                            <label className="search-label">수정일자</label>
+                            <DatePicker id="fromDt" className="form-input"/>
+                            <span>~</span>
+                            <DatePicker id="toDt" className="form-input"/>
                         </div>
                         <div>
                             <label className="search-label">검색어</label>
@@ -159,7 +171,7 @@ function WordManageView() {
                     param={param}
                     pagination={10}
                     ref={gridRef}
-                    onLoad={(rows) => setTotalCnt(rows.length)}
+                    onLoad={(rows) => setTotalCnt(listCount(rows))}
                 />
             </div>
 

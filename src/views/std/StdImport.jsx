@@ -46,7 +46,7 @@ const isModified = (row) => row.toBeNm !== row.asIsNm || row.toBeAbbr !== (row.a
 
 /* 행 하나만 보고 정하는 구분 (목록 안 중복은 withBatchDup 에서) */
 function baseRowSe(row) {
-    if (row.excluded) return { se: 'EXCLUDE' };
+    if (row.excluded) return { se: 'EXCLUDE', reason: row.exclRsn ?? undefined };
     if (!row.toBeNm || !row.toBeAbbr) return { se: 'CONFLICT', reason: row.stdSe === 'DOMAIN' && !row.toBeAbbr ? '분류어 지정 필요' : '명칭 · 약어 필요' };
     if (!ABBR_PATTERN.test(row.toBeAbbr)) {
         return { se: 'CONFLICT', reason: row.toBeAbbr.includes(',') ? '분류어 1개만 지정' : '약어 형식 (영문 대문자 · 숫자 · _)' };
@@ -76,6 +76,17 @@ function withBatchDup(rows) {
     });
 }
 
+/* 용어의 구성 단어 : 자체 표준단어에 없으면 이번에 같이 가져오는 단어(신규 · 수정)여야 한다. 서버도 같은 기준으로 막는다
+   As-Is 약어 기준으로 조회한 값이라 To-Be 약어를 바꾼 행은 가져오기 실행 때 서버가 다시 본다 */
+function withWordCheck(terms, words) {
+    const importAbbrs = new Set(words.filter((w) => w.se === 'NEW' || w.se === 'MODIFY').map((w) => w.toBeAbbr));
+    return terms.map((t) => {
+        if ((t.se !== 'NEW' && t.se !== 'MODIFY') || t.toBeAbbr !== t.asIsAbbr.toUpperCase()) return t;
+        const missing = t.missingWords.filter((abbr) => !importAbbrs.has(abbr));
+        return missing.length === 0 ? t : { ...t, se: 'CONFLICT', reason: `단어 ${missing.join(', ')} 없음 (단어도 가져오기)` };
+    });
+}
+
 function toRow(stdSe, res) {
     const row = {
         key: `${stdSe}:${res.srcId}`,
@@ -90,11 +101,33 @@ function toRow(stdSe, res) {
         excluded: false,
         jasAbbrNm: res.jasAbbrNm ?? null,
         jasNmAbbr: res.jasNmAbbr ?? null,
+        termCnt: Number(res.termCnt ?? 0),
+        missingWords: res.missingWords ? res.missingWords.split(',') : [],   // 용어 : 자체 표준단어에 없는 구성 단어 약어 (As-Is 약어 기준)
+        exclRsn: null,
     };
     // 목록 조회의 겹침 정보는 As-Is 기준. 대문자로 맞춘 To-Be 와 같을 때만 그대로 쓴다 (다르면 확인 중 → 재검사)
     row.jasKey = `${row.asIsNm}|${row.asIsAbbr}` === jasKey(row) ? jasKey(row) : null;
     row.org = { jasKey: row.jasKey, jasAbbrNm: row.jasAbbrNm, jasNmAbbr: row.jasNmAbbr };
     return row;
+}
+
+/* 도메인 고르기 (조회할 때 항상)
+   자체 표준은 분류어(약어)당 도메인이 1개라(약어 유니크), 공통 표준에서 같은 분류어를 쓰는 도메인(금액N13 · 금액N15 …)은
+   용어가 가장 많이 쓰는 1개만 남기고 나머지는 이유와 함께 제외한다. 이 도메인을 쓰는 용어는 가져올 때 같은 분류어의 자체 도메인에 연결된다
+   분류어가 없는 원본 도메인(연월일C8 등)도 제외한다. [복원] 후 분류어를 정하면 가져올 수 있다 */
+function pickDomains(rows) {
+    const best = new Map();
+    rows.forEach((r) => {
+        if (!r.toBeAbbr || r.jasAbbrNm) return;
+        const b = best.get(r.toBeAbbr);
+        if (!b || r.termCnt > b.termCnt) best.set(r.toBeAbbr, r);
+    });
+    return rows.map((r) => {
+        if (!r.toBeAbbr) return { ...r, excluded: true, exclRsn: '원본에 분류어 없음 (복원 후 분류어 지정)' };
+        if (r.jasAbbrNm) return r;      // 자체 표준에 이미 같은 분류어 : 유지 · 충돌로 그대로 보여 준다
+        const b = best.get(r.toBeAbbr);
+        return b === r ? r : { ...r, excluded: true, exclRsn: `분류어 ${r.toBeAbbr} 는 1개만 (${b.asIsNm} 가져옴)` };
+    });
 }
 
 /* 중복 처리 '충돌 건 자동 제외' : 충돌 행과, 목록 안에서 앞 행과 겹치는 행을 제외 (앞 행은 남긴다) */
@@ -126,14 +159,13 @@ function StdImportView() {
     const [page, setPage] = useState(1);
     const [loading, setLoading] = useState(false);
     const [importing, setImporting] = useState(false);
-    const isManager = useStdManager();   // 가져오기 실행은 표준관리자만 (조회는 누구나)
+    const isManager = useStdManager();   // 가져오기 실행은 표준관리자 · DB관리자만 (조회는 누구나)
 
     const kinds = loaded ? KINDS.filter((k) => loaded.target === 'ALL' || loaded.target === k.id) : KINDS;
-    const judged = useMemo(() => ({
-        WORD: withBatchDup(rows.WORD),
-        TERM: withBatchDup(rows.TERM),
-        DOMAIN: withBatchDup(rows.DOMAIN),
-    }), [rows]);
+    const judged = useMemo(() => {
+        const word = withBatchDup(rows.WORD);
+        return { WORD: word, TERM: withWordCheck(withBatchDup(rows.TERM), word), DOMAIN: withBatchDup(rows.DOMAIN) };
+    }, [rows]);
     const allRows = [...judged.DOMAIN, ...judged.WORD, ...judged.TERM];
     const count = (list, se) => list.filter((r) => r.se === se).length;
     const modifiedRows = allRows.filter((r) => isModified(r));
@@ -146,7 +178,8 @@ function StdImportView() {
 
     // force : 가져오기 직후 재조회처럼 수정 내용을 버려도 될 때
     function search({ force = false } = {}) {
-        const hasEdit = allRows.some((r) => r.excluded || isModified(r));
+        // 조회할 때 자동으로 뺀 도메인(exclRsn)은 사용자가 고친 것이 아니다
+        const hasEdit = allRows.some((r) => (r.excluded && !r.exclRsn) || isModified(r));
         if (!force && hasEdit && !confirm('수정 · 제외한 내용이 있습니다. 다시 조회하면 사라집니다. 계속할까요?')) return;
 
         const { srcSe, target, dupMode, keyword } = param;
@@ -155,7 +188,8 @@ function StdImportView() {
             (res) => {
                 const next = {};
                 KINDS.forEach((k) => {
-                    const list = (res[k.resKey] ?? []).map((r) => toRow(k.id, r));
+                    const rows0 = (res[k.resKey] ?? []).map((r) => toRow(k.id, r));
+                    const list = k.id === 'DOMAIN' ? pickDomains(rows0) : rows0;
                     next[k.id] = dupMode === 'EXCLUDE' ? excludeConflicts(list) : list;
                 });
                 setRows(next);
@@ -252,8 +286,8 @@ function StdImportView() {
                     <button type="button" className="btn-reset sm" onClick={() => revert(row)}>되돌리기</button>
                 )}
                 {row.excluded
-                    ? <button type="button" className="btn-reset sm" onClick={() => updateRow(row, { excluded: false })}>복원</button>
-                    : row.se !== 'KEEP' && <button type="button" className="btn-reset sm" onClick={() => updateRow(row, { excluded: true })}>제외</button>}
+                    ? <button type="button" className="btn-reset sm" onClick={() => updateRow(row, { excluded: false, exclRsn: null })}>복원</button>
+                    : row.se !== 'KEEP' && <button type="button" className="btn-reset sm" onClick={() => updateRow(row, { excluded: true, exclRsn: null })}>제외</button>}
             </div>
         );
     }
@@ -311,7 +345,7 @@ function StdImportView() {
                         <button className="btn-search" onClick={search} disabled={loading}>{loading ? '조회 중…' : '🔍 조회'}</button>
                         <button className="btn-reset" onClick={reset}>초기화</button>
                         <button className="btn-write" onClick={runImport} disabled={importing || !loaded || !isManager}
-                                title={isManager ? undefined : '이 프로젝트의 표준관리자만 가져올 수 있습니다.'}>
+                                title={isManager ? undefined : '이 프로젝트의 표준관리자와 DB관리자만 가져올 수 있습니다.'}>
                             {importing ? '가져오는 중…' : '가져오기 실행'}
                         </button>
                     </div>
@@ -431,7 +465,7 @@ function StdImportView() {
                             <dt>이력 기록</dt>
                             <dd>행별 As-Is / To-Be 스냅샷 저장</dd>
                         </dl>
-                        <p className="std-sub">충돌이 남아 있으면 가져오지 않습니다. To-Be 를 고치거나 [제외] 하세요. 용어는 이번에 가져온 도메인 또는 같은 이름의 자체 도메인에 연결됩니다.</p>
+                        <p className="std-sub">충돌이 남아 있으면 가져오지 않습니다. To-Be 를 고치거나 [제외] 하세요. 용어는 이번에 가져온 도메인 · 같은 이름 · 같은 분류어의 자체 도메인 순으로 연결됩니다.</p>
                     </aside>
                 </div>
             </div>
