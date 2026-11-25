@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Button } from "@/components/InputForm.jsx";
-import { generateDdl, DDL_DIALECTS } from "@/js/ddlGenerate.js";
-import { downloadBlob, fileStamp } from "@/js/definitionExcel.js";
+import { generateDdl, DDL_DIALECTS } from "@/js/ddl/generate.js";
+import { downloadBlob, fileStamp } from "@/js/ddl/definitionExcel.js";
 
 /**
  * DDL 추출 : 지금 보고 있는 ERD(브랜치)를 CREATE TABLE / COMMENT / FOREIGN KEY 스크립트로 만들어 보여 준다

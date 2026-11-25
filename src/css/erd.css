@@ -426,3 +426,65 @@
     font-size: 12px; color: var(--green-700); cursor: pointer;
 }
 .erd-add-col:hover { background: var(--green-50); }
+
+/* ── 표준 연동 : 컬럼 표준 여부 표시 · 표준 선택 목록 · 표준 외 요약 ── */
+.erd-std-wrap { position: relative; display: block; }
+.erd-std-wrap .erd-in { width: 100%; padding-right: 20px; }
+/* 표준 외 컬럼 : 줄 전체를 붉게 (PK · FK 줄의 배경색보다 우선) */
+.erd-col.is-nonstd { background: #fde3df; }
+.erd-in.nonstd { border-color: #d9574a; background: #fff6f5; }
+.erd-std-mark { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 11px; font-weight: 700; cursor: help; }
+.erd-std-mark.STD { color: #3f9b4b; }
+.erd-std-mark.MISMATCH { color: #d4503c; }
+.erd-std-mark.NONSTD { color: #d4503c; }
+.erd-std-count { align-self: center; padding: 1px 8px; border-radius: 10px; background: #fde3df; color: #b5453a; font-size: 11px; font-weight: 700; white-space: nowrap; }
+
+.erd-name-btn { overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; font-family: inherit; cursor: pointer; }
+.erd-name-btn:hover { border-color: var(--green-500); }
+.erd-name-btn.empty { color: var(--ink-3); }
+
+/* 컬럼 선택창 (StdColumnModal.jsx) */
+.erd-std-modal { display: flex; flex-direction: column; gap: 10px; width: 640px; max-width: calc(100% - 32px); max-height: calc(100% - 32px); padding: 16px 18px; background: #fff; border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, .22); font-size: 13px; }
+.erd-std-modal form { display: flex; flex-direction: column; gap: 10px; }
+.erd-std-modal-head { display: flex; align-items: center; gap: 10px; }
+.erd-std-modal-head b { font-size: 15px; }
+.erd-std-modal-head span { margin-right: auto; font-size: 12px; color: var(--ink-3); }
+.erd-std-modal-head button { border: none; background: none; font-size: 20px; line-height: 1; color: var(--ink-3); cursor: pointer; }
+.erd-std-search { height: 34px; padding: 0 10px; font-size: 13px; }
+.erd-std-table { height: 320px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+.erd-std-table table { width: 100%; border-collapse: collapse; }
+.erd-std-table th { position: sticky; top: 0; padding: 7px 10px; background: #fafaf7; border-bottom: 1px solid var(--line); text-align: left; font-size: 11px; color: var(--ink-3); }
+.erd-std-table td { padding: 7px 10px; border-bottom: 1px solid var(--line-soft); }
+.erd-std-table td.mono { font-family: Consolas, "D2Coding", monospace; font-size: 12.5px; }
+.erd-std-table tbody tr { cursor: pointer; }
+.erd-std-table tbody tr.current { font-weight: 700; }
+.erd-std-table tbody tr.active { background: var(--green-50); }
+.erd-std-table em { margin-left: 6px; padding: 0 6px; border-radius: 8px; background: #fdecd4; color: #b27a1c; font-size: 10px; font-style: normal; font-weight: 700; }
+.erd-std-empty { padding: 28px 12px; text-align: center; font-size: 12px; color: var(--ink-3); }
+.erd-std-modal-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.erd-std-modal-foot span, .erd-std-back { margin-right: auto; }
+.erd-std-modal-foot span { font-size: 12px; color: var(--ink-3); }
+.erd-std-form { display: flex; flex-direction: column; gap: 8px; }
+.erd-std-form label { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.erd-std-form .erd-in { height: 32px; padding: 0 10px; font-size: 13px; font-weight: 400; }
+.erd-std-form .erd-in:disabled { background: #f3f3ef; color: var(--ink-3); }
+.erd-std-form-note { margin: 0; font-size: 12px; color: var(--ink-3); }
+.erd-std-form-note.warn { color: #b5453a; }
+
+.erd-std-wrap-bar { position: relative; display: inline-flex; }
+.erd-std-badge { height: 22px; padding: 0 9px; border: none; border-radius: 11px; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.erd-std-badge.ok { background: #e6f3e8; color: #3f9b4b; }
+.erd-std-badge.warn { background: #fde3df; color: #b5453a; }
+.erd-std-panel {
+    position: absolute; top: 28px; left: 0; z-index: 30; width: 340px; max-height: 320px; overflow-y: auto;
+    background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); font-size: 12px;
+}
+.erd-std-panel h4 { margin: 0; padding: 8px 10px; background: #fafaf7; border-bottom: 1px solid var(--line-soft); font-size: 12px; line-height: 1.5; }
+.erd-std-panel button { display: block; width: 100%; padding: 6px 10px; border: none; border-bottom: 1px solid var(--line-soft); background: #fff; text-align: left; font-family: Consolas, "D2Coding", monospace; font-size: 12px; cursor: pointer; }
+.erd-std-panel button:hover { background: var(--green-50); }
+.erd-std-block { max-width: 520px; }
+.erd-std-block-title { font-weight: 700; color: #b5524a; }
+.erd-std-block pre { margin: 6px 0 12px; padding: 10px 12px; max-height: 260px; overflow: auto; border-radius: 8px; background: #fafaf7; font-family: inherit; font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; text-align: left; }
+.erd-std-note { margin: 4px 0 10px; font-size: 12px; color: #b5453a; text-align: left; }
+.erd-col.is-pk .c-name .erd-in { font-weight: 600; }
+.erd-std-panel button em { display: block; font-style: normal; font-family: inherit; font-size: 11px; color: #b5453a; }

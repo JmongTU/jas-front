@@ -10,8 +10,8 @@ import { Button, Select } from "@/components/InputForm.jsx"
 import apiCall from "@/js/api-call.js";
 import storeProject from "@/js/store/store-project.js";
 import storeMenu from "@/js/store/store-menu.js";
-import { fromServer, toPayload, graphSignature, validateGraph } from "@/js/erdMapper.js";
-import { exportErdPdf, PAPER_OPTIONS, stamp } from "@/js/erdExport.js";
+import { fromServer, toPayload, graphSignature, validateGraph } from "@/js/erd/mapper.js";
+import { exportErdPdf, PAPER_OPTIONS, stamp } from "@/js/erd/export.js";
 import TableNode from "@/components/erd/TableNode.jsx";
 import SubjectNode from "@/components/erd/SubjectNode.jsx";
 import ErdHistoryPanel from "@/components/erd/ErdHistoryPanel.jsx";
@@ -19,11 +19,13 @@ import ErdConflictModal from "@/components/erd/ErdConflictModal.jsx";
 import ErdCompareModal from "@/components/erd/ErdCompareModal.jsx";
 import RelationEdge from "@/components/erd/RelationEdge.jsx";
 import { ErdContext } from "@/components/erd/ErdContext.jsx";
-import { DIALECTS, GRID_SIZE, createColumn, createTableNode, createSubjectNode } from "@/js/erdConst.js";
-import { autoLayout, subjectIdOf, sizeOf } from "@/js/erdLayout.js";
+import StdColumnModal from "@/components/erd/StdColumnModal.jsx";
+import { BLOCK_PREFIX, EMPTY_STD, buildStd, collectViolations, termTypePatch, violationMessage, violationReason } from "@/js/erd/standard.js";
+import { DIALECTS, GRID_SIZE, createColumn, createTableNode, createSubjectNode } from "@/js/erd/const.js";
+import { autoLayout, subjectIdOf, sizeOf } from "@/js/erd/layout.js";
 import {
     CARDINALITIES, createRelation, updateRelation, reconnectRelation, removeFkColumns, propagateParentType, columnRelationUse,
-} from "@/js/erdRelation.js";
+} from "@/js/erd/relation.js";
 
 // nodeTypes / edgeTypes 는 컴포넌트 밖에 고정 (안에서 만들면 렌더마다 새로 그려진다)
 const nodeTypes = { table: TableNode, subject: SubjectNode };
@@ -39,6 +41,9 @@ const DRAG_START_PX = 6;       // 이만큼 움직여야 클릭이 아니라 끌
 const HANDLE_SNAP_PX = 28;     // 관계선 끝을 놓을 때 이 거리 안의 연결점에 붙는다
 const DRAG_MIME = 'application/erd-table';
 const TYPE_LIST_ID = 'erd-type-list';
+
+// 서버가 표준 때문에 저장 / 머지를 막았을 때의 오류 (메시지에 목록이 들어 있다)
+const isStdError = (err) => String(err?.message ?? '').startsWith(BLOCK_PREFIX);
 
 function ErdCanvas() {
     const { screenToFlowPosition, fitView } = useReactFlow();
@@ -72,6 +77,12 @@ function ErdCanvas() {
     const [posCompare, setPosCompare] = useState(null);           // 머지 때 양쪽이 다르게 바꾼 테이블 위치 / 주제 영역 : { items:[{kind:'table'|'subject', id, name, ours, theirs}], oursName, theirsName } — 정하기 전에는 저장하지 못한다
     const [historyLoading, setHistoryLoading] = useState(false);
     const [restoringId, setRestoringId] = useState(null);        // 불러오는 중인 이력
+    const [std, setStd] = useState(EMPTY_STD);                    // 프로젝트 표준(표준용어 + 도메인) : 컬럼을 표준에서 고르고 표준 외 컬럼을 표시하는 기준
+    const [stdBlock, setStdBlock] = useState(null);              // 표준 때문에 저장 / 머지가 막혔을 때 보여 주는 안내 : { message }
+    const [stdPanel, setStdPanel] = useState(false);             // 표준 외 컬럼 목록 패널
+    const [stdPicker, setStdPicker] = useState(null);            // 컬럼 선택창 (물리명을 눌렀을 때) : { nodeId, colId }
+    const stdRef = useRef(EMPTY_STD);
+    stdRef.current = std;
 
     // 이벤트 핸들러가 항상 최신 값을 읽도록 ref 로 들고 있는다
     const nodesRef = useRef(nodes);
@@ -85,7 +96,7 @@ function ErdCanvas() {
     const erdMetaRef = useRef(erdMeta);
     erdMetaRef.current = erdMeta;
     const confirmOpenRef = useRef(confirmOpen);
-    confirmOpenRef.current = confirmOpen || !!ask || !!conflictState || !!compareState || exportOpen;
+    confirmOpenRef.current = confirmOpen || !!ask || !!conflictState || !!compareState || exportOpen || !!stdPicker;
     const historyOpenRef = useRef(historyOpen);
     historyOpenRef.current = historyOpen;
     const historyReqRef = useRef(0);        // 이력 목록 요청 번호 (프로젝트를 바꾸면 이전 응답은 버린다)
@@ -284,6 +295,15 @@ function ErdCanvas() {
             n.id === nodeId ? { ...n, data: { ...n.data, columns: [...n.data.columns, column] } } : n
         )));
     }, [pushHistory]);
+
+    // 표준용어를 골랐을 때 : 컬럼명 · 논리명과 (도메인이 있으면) 타입 · 길이를 한꺼번에 채운다. FK 컬럼의 타입은 부모를 따라가므로 건드리지 않는다
+    const applyTerm = useCallback((nodeId, colId, term) => {
+        const col = nodesRef.current.find((n) => n.id === nodeId)?.data.columns.find((c) => c.id === colId);
+        const typePatch = col?.fk ? null : termTypePatch(term);
+        updateColumn(nodeId, colId, { physicalName: term.engAbbrNm, logicalName: term.termNm, ...(typePatch ?? {}) }, 'term');
+    }, [updateColumn]);
+
+    const openStdPicker = useCallback((nodeId, colId) => setStdPicker({ nodeId, colId }), []);
 
     const removeColumn = useCallback((nodeId, colId) => {
         const use = columnRelationUse(edgesRef.current, colId);
@@ -686,6 +706,14 @@ function ErdCanvas() {
         }
     }, [nodesInitialized, fitView]);
 
+    // 프로젝트 표준 불러오기 : 실패하면 표준 없이 쓴다 (저장 / 머지의 최종 판단은 서버가 한다)
+    const loadStd = useCallback((targetProjectId) => {
+        apiCall.get('/erd/standard', { projectId: targetProjectId },
+            (res) => { if (targetProjectId === loadedProjectRef.current) setStd(buildStd(res)); },
+            () => { if (targetProjectId === loadedProjectRef.current) setStd(EMPTY_STD); },
+        );
+    }, []);
+
     // 상단 프로젝트 선택이 바뀌면 그 프로젝트의 ERD 를 불러온다
     useEffect(() => {
         if (projectId === loadedProjectRef.current) return;
@@ -704,19 +732,25 @@ function ErdCanvas() {
         setHistoryGraph({ branches: [], commits: [] });
         setHistoryLoading(false);
         resetGraph({ nodes: [], edges: [], dialect: null, erdId: null });
+        setStd(EMPTY_STD);
+        setStdBlock(null);
+        setStdPanel(false);
+        setStdPicker(null);
         if (projectId != null) {
             loadErd(projectId);
+            loadStd(projectId);
         } else {
             setLoading(false);
         }
-    }, [projectId, loadErd, resetGraph]);
+    }, [projectId, loadErd, loadStd, resetGraph]);
 
     // 서버에 있는 내용으로 다시 불러오기 (저장 충돌이 났을 때 등)
     const reload = useCallback(() => {
         if (loadedProjectRef.current == null) return;
         if (dirtyRef.current && !confirm('저장하지 않은 변경 내용이 사라집니다.\n다시 불러오시겠습니까?')) return;
         loadErd(loadedProjectRef.current, erdMetaRef.current.branchId);   // 지금 브랜치를 다시 불러온다
-    }, [loadErd]);
+        loadStd(loadedProjectRef.current);                                // 표준도 다시 (그 사이 표준사전이 바뀌었을 수 있다)
+    }, [loadErd, loadStd]);
 
     // ───────── 저장 이력 ─────────
     const loadHistory = useCallback(() => {
@@ -879,6 +913,15 @@ function ErdCanvas() {
         notify(`'${label}' 을 합친 결과를 불러왔습니다. 확인한 뒤 저장하면 머지 커밋이 됩니다.${compare}${warning}`, res.warnings?.length > 0 ? 'error' : 'success');
     }, [applySnapshot, notify]);
 
+    // 표준 때문에 막힌 응답인지 : 서버가 main 에 합칠 결과 안의 표준 외 컬럼을 standardViolations 로 알려 준다
+    const blockedByStandard = useCallback((res) => {
+        if (res?.standardViolations?.length > 0) {
+            setStdBlock({ message: violationMessage(res.standardViolations, '머지') });
+            return true;
+        }
+        return false;
+    }, []);
+
     // 선택한 커밋의 변경을 현재 브랜치에 합친다 : 서버가 3-way 로 합친 결과를 계산해 주면 화면에 올려 놓고,
     //   확인한 뒤 저장해야 머지 커밋(부모 둘)이 된다. 충돌이 있으면 아직 합치지 않고 충돌 해결창에서 고르게 한다.
     //   현재 브랜치가 그 커밋의 조상이면 머지 커밋 없이 브랜치 끝만 옮긴다 (fast-forward)
@@ -904,6 +947,8 @@ function ErdCanvas() {
                             notify(`'${label}' 은 이미 '${meta.branchNm}' 브랜치에 합쳐져 있습니다.`, 'success');
                             return;
                         }
+                        // main 에 합치는 경우 표준 외 컬럼이 들어 있으면 막는다 (fast-forward 포함)
+                        if (blockedByStandard(res)) return;
                         // fast-forward : 현재 브랜치가 그 뒤로 바뀐 게 없으면 Git 처럼 새 커밋 없이 브랜치 끝만 옮긴다
                         if (res.fastForward) {
                             setBranchBusy(true);
@@ -917,7 +962,8 @@ function ErdCanvas() {
                                 },
                                 (err) => {
                                     setBranchBusy(false);
-                                    notify(err?.message || '브랜치를 옮기지 못했습니다.');
+                                    if (isStdError(err)) setStdBlock({ message: err.message });
+                                    else notify(err?.message || '브랜치를 옮기지 못했습니다.');
                                 },
                             );
                             return;
@@ -940,7 +986,7 @@ function ErdCanvas() {
                 );
             },
         });
-    }, [historyGraph.branches, applyMergeResult, loadErd, loadHistory, notify]);
+    }, [historyGraph.branches, applyMergeResult, loadErd, loadHistory, notify, blockedByStandard]);
 
     // 두 커밋의 차이를 보여 준다 : 오래된 쪽(버전 번호가 작은 쪽)이 이전, 나중 것이 이후. 서버에는 아무것도 바꾸지 않는다
     const compareCommits = useCallback((a, b, note = null) => {
@@ -995,6 +1041,7 @@ function ErdCanvas() {
                     return;
                 }
                 setConflictState(null);
+                if (blockedByStandard(res)) return;
                 applyMergeResult(res, state.label);
             },
             (err) => {
@@ -1002,7 +1049,7 @@ function ErdCanvas() {
                 notify(err?.message || '머지하지 못했습니다.');
             },
         );
-    }, [applyMergeResult, notify]);
+    }, [applyMergeResult, notify, blockedByStandard]);
 
     const save = useCallback((memoText) => {
         const targetProjectId = loadedProjectRef.current;
@@ -1041,7 +1088,8 @@ function ErdCanvas() {
             },
             (err) => {
                 setSaving(false);
-                notify(err?.message || '저장에 실패하였습니다.');
+                if (isStdError(err)) setStdBlock({ message: err.message });
+                else notify(err?.message || '저장에 실패하였습니다.');
             },
         );
     }, [notify, loadHistory]);
@@ -1139,6 +1187,15 @@ function ErdCanvas() {
             notify("양쪽이 다르게 옮긴 테이블 / 주제 영역이 있습니다. 이름표의 '이 쪽 적용' 으로 정하거나 상단에서 닫은 뒤 저장해 주세요.");
             return;
         }
+        // main 에는 표준 외 컬럼을 저장할 수 없다 (첫 저장은 main 이 만들어진다). 브랜치는 저장할 수 있다
+        const meta = erdMetaRef.current;
+        if (!meta.erdId || meta.mainYn === 'Y') {
+            const violations = collectViolations(nodesRef.current, stdRef.current);
+            if (violations.length > 0) {
+                setStdBlock({ message: violationMessage(violations, '저장') });
+                return;
+            }
+        }
         setMemo(pendingMergeRef.current ? `'${pendingMergeRef.current.label}' 머지` : (restoredFromRef.current ? `v${restoredFromRef.current} 복원` : ''));
         setConfirmOpen(true);
     }, [notify]);
@@ -1170,6 +1227,7 @@ function ErdCanvas() {
                     setAsk(null);
                     setConflictState(null);
                     setCompareState(null);
+                    setStdPicker(null);
                     if (!exportingRef.current) setExportOpen(false);
                 }
                 return;
@@ -1206,12 +1264,20 @@ function ErdCanvas() {
         return () => window.removeEventListener('keydown', onKeyDown);
     }, [undo, redo, copySelected, paste, deleteSelected, requestSave, notify]);
 
+    // 표준 외 컬럼 : 브랜치에는 저장할 수 있지만 main 에는 저장 · 머지할 수 없다
+    const stdViolations = useMemo(() => collectViolations(nodes, std), [nodes, std]);
+    const onMainTarget = !erdMeta.erdId || erdMeta.mainYn === 'Y';
+
+    // 컬럼 선택창의 대상 (그 사이 지워졌으면 창을 띄우지 않는다)
+    const pickerNode = stdPicker ? nodes.find((n) => n.id === stdPicker.nodeId) : null;
+    const pickerColumn = pickerNode?.data.columns.find((c) => c.id === stdPicker.colId) ?? null;
+
     const linkDragEdgeId = linkDrag?.edgeId ?? null;
     const erdActions = useMemo(() => ({
-        updateTable, updateColumn, addColumn, removeColumn, typeListId: TYPE_LIST_ID,
+        updateTable, updateColumn, addColumn, removeColumn, typeListId: TYPE_LIST_ID, std, openStdPicker,
         startRelationDrag, linkDragEdgeId,
         updateSubject, removeSubject, beginEdit,
-    }), [updateTable, updateColumn, addColumn, removeColumn, startRelationDrag, linkDragEdgeId, updateSubject, removeSubject, beginEdit]);
+    }), [updateTable, updateColumn, addColumn, removeColumn, std, openStdPicker, startRelationDrag, linkDragEdgeId, updateSubject, removeSubject, beginEdit]);
 
     // 관계선 하나만 선택했을 때 오른쪽 위에 속성 패널을 보여 준다
     const selectedEdges = edges.filter((e) => e.selected);
@@ -1287,6 +1353,25 @@ function ErdCanvas() {
                             onClick={() => setExportOpen(true)}
                         >📄 PDF</Button>
                         {erdMeta.branchNm && <span className="erd-branch-now" title="지금 작업 중인 브랜치">⎇ {erdMeta.branchNm}</span>}
+                        {std.enforced && (
+                            <span className="erd-std-wrap-bar">
+                                <button
+                                    type="button" className={"erd-std-badge " + (stdViolations.length > 0 ? "warn" : "ok")}
+                                    title={stdViolations.length > 0
+                                        ? (onMainTarget ? "main 에는 표준에 맞지 않는 컬럼을 저장할 수 없습니다. 눌러서 목록 보기" : "브랜치에는 저장할 수 있지만 main 에 머지하려면 모두 표준에 맞아야 합니다. 눌러서 목록 보기")
+                                        : "모든 컬럼이 표준에 맞습니다"}
+                                    onClick={() => stdViolations.length > 0 && setStdPanel((v) => !v)}
+                                >{stdViolations.length > 0 ? `⚠ 표준 불일치 ${stdViolations.length}` : '✓ 표준 준수'}</button>
+                                {stdPanel && stdViolations.length > 0 && (
+                                    <div className="erd-std-panel nodrag nopan">
+                                        <h4>표준에 맞지 않는 컬럼 {stdViolations.length}개<br />{onMainTarget ? 'main 에는 저장할 수 없습니다.' : '브랜치에는 저장할 수 있지만, main 에 머지하려면 모두 표준에 맞아야 합니다.'}</h4>
+                                        {stdViolations.map((v, i) => (
+                                            <button key={`${v.nodeId}:${i}`} type="button" onClick={() => fitView({ nodes: [{ id: v.nodeId }], padding: 0.6, duration: 300 })} title={violationReason(v)}>{v.tableNm}.{v.columnNm} <em>{violationReason(v)}</em></button>
+                                        ))}
+                                    </div>
+                                )}
+                            </span>
+                        )}
                         {dirty && <span className="erd-dirty">{pendingMerge ? `● 저장되지 않은 머지 (${pendingMerge.label})` : '● 저장되지 않은 변경'}</span>}
                         <span className="erd-sep" />
                         {/* 테이블 추가 : 누르면 화면 가운데에 추가하고, 캔버스로 끌어다 놓으면 놓은 자리에 추가한다 */}
@@ -1406,6 +1491,9 @@ function ErdCanvas() {
                     <div className="erd-confirm-backdrop" onClick={() => setConfirmOpen(false)}>
                         <div className="erd-confirm" onClick={(e) => e.stopPropagation()}>
                             <p>저장하시겠습니까?</p>
+                            {!onMainTarget && stdViolations.length > 0 && (
+                                <p className="erd-std-note">표준에 맞지 않는 컬럼 {stdViolations.length}개가 있습니다. 이 브랜치에는 저장할 수 있지만 main 에는 머지할 수 없습니다.</p>
+                            )}
                             <input
                                 className="erd-in erd-memo"
                                 value={memo}
@@ -1421,6 +1509,28 @@ function ErdCanvas() {
                                 <Button className="erd-btn erd-btn-save" onClick={confirmSave}>저장</Button>
                                 <Button className="erd-btn" onClick={() => setConfirmOpen(false)}>취소</Button>
                             </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* 컬럼 선택 : 표준에서 고르거나 직접 입력 */}
+                {pickerColumn && (
+                    <StdColumnModal
+                        key={`${stdPicker.nodeId}:${stdPicker.colId}`}
+                        std={std} tableName={pickerNode.data.physicalName} column={pickerColumn} typeListId={TYPE_LIST_ID}
+                        onPickTerm={(term) => { applyTerm(stdPicker.nodeId, stdPicker.colId, term); setStdPicker(null); }}
+                        onApply={(patch) => { updateColumn(stdPicker.nodeId, stdPicker.colId, patch, 'manual'); setStdPicker(null); }}
+                        onClose={() => setStdPicker(null)}
+                    />
+                )}
+
+                {/* 표준 때문에 저장 / 머지가 막힌 경우 */}
+                {stdBlock && (
+                    <div className="erd-confirm-backdrop" onClick={() => setStdBlock(null)}>
+                        <div className="erd-confirm erd-std-block" onClick={(e) => e.stopPropagation()}>
+                            <p className="erd-std-block-title">⚠ 표준 검사에 걸렸습니다</p>
+                            <pre>{stdBlock.message}</pre>
+                            <div><Button className="erd-btn erd-btn-save" onClick={() => setStdBlock(null)}>확인</Button></div>
                         </div>
                     </div>
                 )}

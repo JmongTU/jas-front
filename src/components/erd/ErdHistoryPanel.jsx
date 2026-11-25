@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Button } from "@/components/InputForm.jsx";
-import { layoutCommits } from "@/js/erdGraph.js";
+import { layoutCommits } from "@/js/erd/graph.js";
 
 const ROW_H = 46;     // 커밋 한 줄의 높이 (그래프 선이 줄과 줄 사이에서 끊기지 않도록 고정)
 const LANE_W = 16;    // 세로 줄(레인) 간격

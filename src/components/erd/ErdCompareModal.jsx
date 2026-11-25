@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Button } from "@/components/InputForm.jsx";
 import ErdDiffCanvas from "@/components/erd/ErdDiffCanvas.jsx";
-import { markView } from "@/js/erdDiff.js";
+import { markView } from "@/js/erd/diff.js";
 
 const KIND_LABEL = { TABLE: '테이블', RELATION: '관계', SUBJECT: '주제 영역' };
 const STATE_LABEL = { ADD: '추가', MODIFY: '수정', MOVE: '이동', DELETE: '삭제' };

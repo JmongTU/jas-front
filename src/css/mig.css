@@ -1,0 +1,132 @@
+/* ───────── 마이그레이션 화면 (views/mig/MigManage.jsx) ───────── */
+
+/* 단계 표시 */
+.mig-steps { display: flex; gap: 8px; margin-bottom: 16px; }
+.mig-step {
+    display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 18px 0 10px; border: 1px solid var(--line); border-radius: 19px;
+    background: #fff; font-size: 14px; font-weight: 600; color: var(--ink-3); cursor: pointer;
+}
+.mig-step b { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--line-soft); font-size: 12px; color: var(--ink-2); }
+.mig-step:disabled { cursor: default; opacity: .55; }
+.mig-step.on { border-color: var(--green-500); color: var(--green-700); background: var(--green-50); }
+.mig-step.on b { background: var(--green-500); color: #fff; }
+.mig-step.done b { background: var(--green-200); color: var(--green-900); }
+
+/* ASIS · TOBE 이름표, 위험 칩 */
+.ddl-chip.danger { background: #fbeeea; color: #b5524a; }
+.mig-tag { padding: 1px 9px; border-radius: 10px; font-size: 11px; font-weight: 700; }
+.mig-tag.ASIS { background: #fbeeea; color: #b5524a; }
+.mig-tag.TOBE { background: var(--green-50); color: var(--green-700); }
+
+/* ═════════ 마이그레이션 작업 화면 (MigSidePicker · MigWorkbench · MigScript) ═════════ */
+.mw-err { color: #b5524a; font-size: 12px; font-style: normal; }
+.mw-warn { color: #b27a1c; font-size: 12px; }
+.mw-note { font-size: 12px; color: var(--ink-3); margin-right: auto; }
+.mw-pad { padding: 4px 12px; }
+.mw-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.mw-btn { height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: #fff; font-size: 12px; font-weight: 600; color: var(--ink-2); white-space: nowrap; cursor: pointer; }
+.mw-btn:hover:not(:disabled), .mw-btn.on { border-color: var(--green-500); background: var(--green-50); }
+.mw-btn:disabled { opacity: .5; cursor: default; }
+
+/* ① 선택 */
+.mw-pick { display: grid; grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.mw-arrow { display: flex; align-items: center; justify-content: center; font-size: 22px; color: var(--ink-3); }
+.mw-side { display: flex; flex-direction: column; gap: 10px; padding: 18px; }
+.mw-side-head { display: flex; align-items: baseline; gap: 10px; }
+.mw-side-head small { font-size: 12px; color: var(--ink-3); }
+.mw-side label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.mw-side .ddl-select { width: 100%; font-weight: 400; }
+.mw-side-label { font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.mw-commits { display: flex; flex-direction: column; min-height: 90px; max-height: 250px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+.mw-commit { display: flex; align-items: center; gap: 10px; flex-shrink: 0; padding: 8px 12px; border: none; border-bottom: 1px solid var(--line-soft); background: #fff; text-align: left; cursor: pointer; }
+.mw-commit.on { background: var(--green-50); }
+.mw-commit i { width: 12px; height: 12px; flex-shrink: 0; border: 2px solid var(--green-500); border-radius: 50%; }
+.mw-commit.on i { background: var(--green-500); }
+.mw-commit span { display: flex; flex-direction: column; font-size: 13px; }
+.mw-commit small { font-size: 12px; color: var(--ink-3); }
+.mw-empty { padding: 22px 12px; text-align: center; font-size: 12px; color: var(--ink-3); }
+.mw-tables { min-height: 20px; max-height: 110px; overflow-y: auto; font-size: 12px; color: var(--ink-2); line-height: 2; }
+.mw-tables code { display: inline-block; margin: 0 4px 0 0; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; background: #fafaf7; line-height: 1.7; }
+
+/* ② 작업대 */
+.mw-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; color: var(--ink-2); }
+.mw-bar i { font-style: normal; color: var(--ink-3); }
+.mw-work { display: grid; grid-template-columns: 210px minmax(0, 1fr) 240px; gap: 10px; align-items: start; }
+.mw-work > .card { padding: 0; }
+.mw-panel-head { padding: 9px 12px; border-bottom: 1px solid var(--line); border-radius: 12px 12px 0 0; background: #fafaf7; font-size: 13px; font-weight: 700; }
+.mw-tlist, .mw-alist { max-height: 62vh; overflow-y: auto; }
+.mw-titem { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 9px 12px; border: none; border-bottom: 1px solid var(--line-soft); background: #fff; text-align: left; cursor: pointer; }
+.mw-titem.on { background: var(--green-50); }
+.mw-titem b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: Consolas, "D2Coding", monospace; font-size: 12.5px; }
+.mw-count { flex-shrink: 0; padding: 1px 8px; border-radius: 10px; background: var(--line-soft); font-size: 11px; font-weight: 700; color: var(--ink-3); }
+.mw-count.part { background: #fff3dc; color: #b27a1c; }
+.mw-count.full { background: var(--green-50); color: var(--green-700); }
+.mw-count.bad { background: #fbeeea; color: #b5524a; }
+.mw-hint { padding: 8px 12px; font-size: 12px; line-height: 1.5; color: var(--ink-3); }
+.mw-union { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: #fafaf7; }
+.mw-union button { height: 26px; padding: 0 12px; border: 1px solid var(--line); border-radius: 13px; background: #fff; font-size: 12px; font-weight: 700; color: var(--ink-3); cursor: pointer; }
+.mw-union button.on { border-color: var(--green-500); background: var(--green-50); color: var(--green-700); }
+.mw-union span { font-size: 12px; color: var(--ink-3); }
+.mw-srcbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.mw-src { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 3px 8px; border: 1px solid #ecc9c3; border-radius: 14px; background: #fdf6f4; font-size: 12px; }
+.mw-src code { font-family: Consolas, "D2Coding", monospace; font-weight: 700; }
+.mw-src small { color: var(--ink-3); }
+.mw-src button { border: none; background: none; font-size: 15px; line-height: 1; color: var(--ink-3); cursor: pointer; }
+.mw-src select { height: 22px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: 11px; }
+.mw-src input { width: 230px; height: 24px; padding: 0 7px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-family: Consolas, "D2Coding", monospace; font-size: 12px; }
+.mw-add { height: 28px; padding: 0 6px; border: 1px dashed var(--green-500); border-radius: 7px; background: #fff; font-size: 12px; cursor: pointer; }
+.mw-cond { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--ink-2); }
+.mw-cond input, .mw-adv input[type="text"], .mw-adv label > input:not([type="checkbox"]) { flex: 1; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-family: Consolas, "D2Coding", monospace; font-size: 12.5px; }
+.mw-adv { display: flex; flex-direction: column; gap: 7px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: #fafaf7; font-size: 12px; color: var(--ink-2); }
+.mw-adv > label { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 8px; }
+.mw-adv-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.mw-adv .check { display: flex; align-items: center; gap: 5px; }
+.mw-cols { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.mw-cols th { padding: 6px 12px; border-bottom: 1px solid var(--line); text-align: left; font-size: 11px; color: var(--ink-3); }
+.mw-cols th:first-child { width: 210px; }
+.mw-cols td { padding: 8px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+.mw-cols tbody tr { cursor: pointer; }
+.mw-cols tbody tr:hover { background: #fafaf7; }
+.mw-cols tbody tr.on { background: var(--green-50); box-shadow: inset 3px 0 0 var(--green-500); }
+.mw-cname { font-family: Consolas, "D2Coding", monospace; font-size: 13px; font-weight: 700; word-break: break-all; }
+.mw-ctype { font-size: 11px; color: var(--ink-3); }
+.mw-rule { font-family: Consolas, "D2Coding", monospace; font-size: 12.5px; white-space: pre-wrap; word-break: break-all; }
+.mw-rule.none { font-family: inherit; color: var(--ink-3); }
+.mw-rule.need { color: #b5524a; }
+
+/* 규칙 입력창은 화면 아래에 붙어 있어, 컬럼을 누르면 스크롤 없이 바로 쓸 수 있다 */
+.mw-editor { position: sticky; bottom: 0; z-index: 5; padding: 10px 14px; border-top: 2px solid var(--green-500); border-radius: 0 0 12px 12px; background: #fcfdf9; box-shadow: 0 -6px 16px rgba(0, 0, 0, .07); }
+.mw-editor-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 13px; }
+.mw-editor-head small { color: var(--ink-3); }
+.mw-editor-nav { display: flex; gap: 4px; margin-left: auto; }
+.mw-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; }
+.mw-editor textarea { width: 100%; min-height: 84px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-family: Consolas, "D2Coding", monospace; font-size: 14px; line-height: 1.55; resize: vertical; }
+.mw-editor textarea:focus { outline: none; border-color: var(--green-500); box-shadow: 0 0 0 3px rgba(151, 196, 89, .2); }
+.mw-preview { margin-top: 6px; font-size: 12px; color: var(--ink-3); }
+.mw-preview code { display: block; max-height: 70px; margin-top: 3px; padding: 6px 10px; overflow: auto; border: 1px dashed var(--line); border-radius: 6px; background: #fff; font-family: Consolas, "D2Coding", monospace; white-space: pre-wrap; color: var(--ink); }
+.mw-help { max-height: 220px; margin-bottom: 7px; padding: 8px 12px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 12px; line-height: 1.55; }
+.mw-help h4 { margin: 8px 0 3px; font-size: 12px; color: var(--green-700); }
+.mw-help code { font-family: Consolas, "D2Coding", monospace; }
+.mw-fn { display: grid; grid-template-columns: 230px 1fr; gap: 1px 10px; width: 100%; padding: 3px 5px; border: none; border-radius: 5px; background: none; text-align: left; font-size: 12px; cursor: pointer; }
+.mw-fn:hover { background: var(--green-50); }
+.mw-fn code { font-weight: 700; }
+.mw-fn em { grid-column: 2; font-style: normal; font-family: Consolas, "D2Coding", monospace; font-size: 11.5px; color: var(--ink-3); }
+
+.mw-atable { padding: 8px 8px 6px; border-bottom: 1px solid var(--line-soft); }
+.mw-atable > b { display: block; margin: 0 4px 3px; font-family: Consolas, "D2Coding", monospace; font-size: 13px; }
+.mw-acol { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; padding: 3px 6px; border: none; border-radius: 6px; background: none; text-align: left; font-family: Consolas, "D2Coding", monospace; font-size: 12.5px; cursor: pointer; }
+.mw-acol:hover { background: #fdf0ed; }
+.mw-acol small { font-size: 10.5px; color: var(--ink-3); }
+
+/* ③ SQL */
+.mw-schema { width: 120px; height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: #fff; font-family: Consolas, "D2Coding", monospace; font-size: 12.5px; }
+.mw-warnings { max-height: 140px; margin: 0 0 10px; padding: 8px 12px 8px 28px; overflow-y: auto; border: 1px solid #efdca8; border-radius: 8px; background: #fff8e6; font-size: 12px; line-height: 1.6; color: #7a5a12; }
+.mw-script { width: 100%; height: 55vh; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-family: Consolas, "D2Coding", monospace; font-size: 13px; line-height: 1.6; white-space: pre; resize: vertical; }
+
+@media (max-width: 1100px) {
+    .mw-work { grid-template-columns: 180px minmax(0, 1fr); }
+    .mw-work > .mw-panel:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+    .mw-pick, .mw-work { grid-template-columns: 1fr; }
+}

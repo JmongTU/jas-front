@@ -239,7 +239,7 @@ function parseColumn(src, d, tableName) {
             const expr = d.slice(from, i);
             const raw = rawOf(src, expr);
             if (/^nextval\(/i.test(raw)) column.ai = true;                  // PostgreSQL SERIAL 이 만든 기본값
-            else if (!/^null$/i.test(raw)) column.def = expr.length === 1 && expr[0].type === 'str' ? expr[0].value : raw;
+            else if (!/^null$/i.test(raw)) column.def = raw;     // 문자열은 따옴표까지 그대로 둔다 ('BASIC' → 'BASIC')
         } else if (isWord(t, 'PRIMARY')) {
             column.pk = true;
             i += isWord(next, 'KEY') ? 2 : 1;
@@ -477,6 +477,16 @@ export function parseDdl(src) {
             const table = tableOf(tableName);
 
             splitTop(s.slice(nameInfo.next)).forEach((action) => {
+                // ALTER COLUMN x SET DEFAULT … : pg_dump 가 SERIAL 컬럼의 nextval 기본값을 이렇게 따로 둔다
+                if (isWord(action[0], 'ALTER') && isWord(action[1], 'COLUMN') && isName(action[2]) && isWord(action[3], 'SET') && isWord(action[4], 'DEFAULT')) {
+                    const col = table?.columns.find((c) => c.name.toLowerCase() === action[2].value.toLowerCase());
+                    const raw = rawOf(src ?? '', action.slice(5));
+                    if (col) {
+                        if (/^nextval\(/i.test(raw)) col.ai = true;
+                        else if (!/^null$/i.test(raw)) col.def = raw;
+                    }
+                    return;
+                }
                 if (!isWord(action[0], 'ADD')) {
                     skip('ALTER TABLE (ADD 가 아닌 변경)');
                     return;

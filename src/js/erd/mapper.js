@@ -1,5 +1,5 @@
-import { subjectIdOf } from "@/js/erdLayout.js";
-import { SUBJECT_COLORS } from "@/js/erdConst.js";
+import { subjectIdOf } from "@/js/erd/layout.js";
+import { SUBJECT_COLORS } from "@/js/erd/const.js";
 
 /**
  * ERD 편집기 데이터 ↔ 서버(T_ERD_*) 데이터 변환

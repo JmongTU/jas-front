@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/InputForm.jsx";
 import apiCall from "@/js/api-call.js";
-import { parseDdl } from "@/js/ddlParse.js";
-import { planImport } from "@/js/ddlImport.js";
-import { DDL_DIALECTS } from "@/js/ddlGenerate.js";
-import { fileStamp } from "@/js/definitionExcel.js";
+import { parseDdl } from "@/js/ddl/parse.js";
+import { planImport } from "@/js/ddl/import.js";
+import { DDL_DIALECTS } from "@/js/ddl/generate.js";
+import { fileStamp } from "@/js/ddl/definitionExcel.js";
 
 const STATUS = {
     NEW: { label: '신규', className: 'new' },
