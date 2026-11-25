@@ -75,14 +75,14 @@ function sortByDependency(tables, relations) {
 }
 
 // ───────── 다른 모듈(마이그레이션)에서도 쓰는 조각들 ─────────
-export { ident, quoteText, typeText, clip, sortByDependency };
+export { ident, quoteText, typeText, sortByDependency };
 
-// 제약 · 관계 이름 규칙 (DDL 추출이 만드는 이름과 같다 → 마이그레이션이 같은 이름으로 DROP 한다)
-export const pkName = (tableNm) => clip(`pk_${tableNm}`);
-export const uqName = (tableNm, columnNm) => clip(`uq_${tableNm}_${columnNm}`);
+// 제약 이름 규칙
+const pkName = (tableNm) => clip(`pk_${tableNm}`);
+const uqName = (tableNm, columnNm) => clip(`uq_${tableNm}_${columnNm}`);
 
 // 컬럼 한 줄 정의 : 이름 타입 NOT NULL AUTO/IDENTITY DEFAULT (MySQL 은 COMMENT 까지)
-export function columnDefinition(c, { dialect = 'POSTGRESQL', sourceDialect = dialect, includeComments = true } = {}) {
+function columnDefinition(c, { dialect = 'POSTGRESQL', sourceDialect = dialect, includeComments = true } = {}) {
     const mysql = dialect === 'MYSQL';
     const parts = [ident(c.columnNm, dialect), typeText(c, dialect, sourceDialect)];
     if (c.pkYn === 'Y' || c.nnYn === 'Y') parts.push('NOT NULL');
@@ -93,9 +93,9 @@ export function columnDefinition(c, { dialect = 'POSTGRESQL', sourceDialect = di
 }
 
 // CREATE TABLE 한 개 (PK · UNIQUE 제약 포함, FK 는 넣지 않는다)
-//   name : 만들 테이블 이름을 table.tableNm 과 다르게 하고 싶을 때
-export function createTableSql(table, { dialect = 'POSTGRESQL', sourceDialect = dialect, includeComments = true, name = table.tableNm } = {}) {
+function createTableSql(table, { dialect = 'POSTGRESQL', sourceDialect = dialect, includeComments = true } = {}) {
     const mysql = dialect === 'MYSQL';
+    const name = table.tableNm;
     const columns = table.columns ?? [];
     const lines = columns.map((c) => `    ${columnDefinition(c, { dialect, sourceDialect, includeComments })}`);
 
@@ -109,19 +109,8 @@ export function createTableSql(table, { dialect = 'POSTGRESQL', sourceDialect = 
     return `CREATE TABLE ${ident(name, dialect)} (\n${lines.join(',\n')}\n)${tail};`;
 }
 
-// PostgreSQL COMMENT ON 문들 (MySQL 은 CREATE TABLE / MODIFY 안에 들어가므로 빈 배열)
-export function commentSqls(table, { dialect = 'POSTGRESQL', name = table.tableNm } = {}) {
-    if (dialect === 'MYSQL') return [];
-    const out = [];
-    if (table.tableLgcNm) out.push(`COMMENT ON TABLE ${ident(name, dialect)} IS ${quoteText(table.tableLgcNm)};`);
-    (table.columns ?? []).forEach((c) => {
-        if (c.columnLgcNm) out.push(`COMMENT ON COLUMN ${ident(name, dialect)}.${ident(c.columnNm, dialect)} IS ${quoteText(c.columnLgcNm)};`);
-    });
-    return out;
-}
-
 // 관계(FK) 제약 이름 : 같은 부모-자식 쌍이 여러 개면 _2, _3 … 을 붙인다 (relations 순서대로)
-export function fkNames(relations, byId) {
+function fkNames(relations, byId) {
     const used = new Set();
     const names = new Map();
     (relations ?? []).forEach((rel) => {

@@ -22,25 +22,20 @@ export const emptySource = (tableId = '') => ({ tableId, joins: [], filter: '', 
 /** 서버 스냅샷을 화면에서 쓰는 모양으로 (없는 값은 채운다) */
 export const toSnapshot = (raw) => ({ dbmsCd: String(raw?.dbmsCd ?? 'POSTGRESQL').toUpperCase(), tables: raw?.tables ?? [], relations: raw?.relations ?? [] });
 
-/** mapping.js 가 쓰는 환경 : ASIS 테이블은 스냅샷에 있는 이름 그대로 읽고, 별칭은 테이블 이름을 쓴다 */
+/** mapping.js 가 쓰는 환경 : ASIS 테이블은 스냅샷에 있는 이름 그대로 읽고, 스키마를 지정하면 앞에 붙인다 */
 export function makeProjectEnv(asis, tobe, { dialect = tobe.dbmsCd, asisSchema = '', tobeSchema = '' } = {}) {
     const q = (name) => ident(name, dialect);
     const withSchema = (schema, name) => (str(schema) ? `${q(str(schema))}.${q(name)}` : q(name));
     const byId = new Map(asis.tables.map((t) => [t.tableId, t]));
     return {
         dialect, mysql: dialect === 'MYSQL', q,
-        byName: true,        // 별칭 = 테이블 이름 (규칙의 A.userId 가 SQL 에도 그대로)
-        autoCopy: false,     // 규칙을 적은 컬럼만 옮긴다
-        diff: { asisDialect: asis.dbmsCd, tobeDialect: tobe.dbmsCd },
+        tobeDialect: tobe.dbmsCd,
         fromName: (name) => withSchema(asisSchema, name),
         intoName: (name) => withSchema(tobeSchema, name),
         physical(tableId) {
             const t = byId.get(tableId);
             if (!t) return null;
-            return {
-                tableId, name: t.tableNm, label: t.tableNm, alter: false,
-                columns: (t.columns ?? []).map((c) => ({ id: c.columnId, asisName: c.columnNm, name: c.columnNm, dataType: c.dataType, pk: isY(c.pkYn), raw: c })),
-            };
+            return { name: t.tableNm, columns: (t.columns ?? []).map((c) => ({ name: c.columnNm, dataType: c.dataType, pk: isY(c.pkYn) })) };
         },
     };
 }
@@ -86,7 +81,7 @@ export function tableErrors(table, mapping, env) {
     const sources = liveSources(mapping);
     const errors = [];
     sources.forEach((s, i) => {
-        const r = compileSource({ tobe: table }, s, env, { multi: sources.length > 1 });
+        const r = compileSource(table, s, env, { multi: sources.length > 1 });
         r.errors.forEach((e) => errors.push(sources.length > 1 ? `원본 ${i + 1} · ${e}` : e));
     });
     return errors;
@@ -118,7 +113,7 @@ export function buildScript({ asis, tobe, rules, dialect = tobe.dbmsCd, transact
         if (tableStats(table, mapping).done === 0) { skipped.push(table.tableNm); return; }
 
         const sources = liveSources(mapping);
-        const copy = buildCopy({ tobe: table }, { sources }, env);
+        const copy = buildCopy(table, { sources }, env);
         if (!copy) { skipped.push(table.tableNm); return; }
 
         const used = [...new Set(sources.flatMap((s) => [s.tableId, ...(s.joins ?? []).map((j) => j.tableId)]).map((id) => asisById.get(id)?.tableNm).filter(Boolean))];

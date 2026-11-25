@@ -69,7 +69,7 @@ export default function MigWorkbench({ asis, tobe, rules, onRules, ui, onUi }) {
 
     const env = useMemo(() => makeProjectEnv(asis, tobe, { asisSchema: rules.asisSchema, tobeSchema: rules.tobeSchema }), [asis, tobe, rules.asisSchema, rules.tobeSchema]);
     const compiled = useMemo(
-        () => (table && src.tableId ? compileSource({ tobe: table }, src, env, { multi: sources.length > 1 }) : null),
+        () => (table && src.tableId ? compileSource(table, src, env, { multi: sources.length > 1 }) : null),
         [table, src, env, sources.length],
     );
     const stats = useMemo(() => new Map(tobe.tables.map((t) => {
