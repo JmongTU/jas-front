@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Button } from "@/components/InputForm.jsx";
-import { DDL_DIALECTS } from "@/js/ddl/generate.js";
+import { DDL_DIALECTS, sqlErrorComment } from "@/js/ddl/generate.js";
 import { downloadBlob, fileStamp } from "@/js/ddl/definitionExcel.js";
 import { buildScript } from "@/js/mig/project.js";
 
@@ -13,7 +13,14 @@ export default function MigScript({ asis, tobe, rules, onRules, meta, fileTag, o
     const [transaction, setTransaction] = useState(true);
     const [copied, setCopied] = useState(false);
 
-    const result = useMemo(() => buildScript({ asis, tobe, rules, dialect, transaction, meta }), [asis, tobe, rules, dialect, transaction, meta]);
+    // 타입 · 길이 값이 규칙에 맞지 않으면 SQL 대신 오류 주석과 경고만 보여 준다 (generate.js typeText)
+    const result = useMemo(() => {
+        try {
+            return buildScript({ asis, tobe, rules, dialect, transaction, meta });
+        } catch (e) {
+            return { text: sqlErrorComment(e), warnings: [String(e?.message ?? e)], tableCount: 0, blocked: 0, skipped: [] };
+        }
+    }, [asis, tobe, rules, dialect, transaction, meta]);
 
     async function copy() {
         try {

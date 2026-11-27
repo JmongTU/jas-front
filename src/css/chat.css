@@ -170,6 +170,8 @@
     background: none; color: var(--ink-2); font-size: 12px; cursor: pointer;
 }
 .chat-msg-actions button:hover { background: var(--line-soft); }
+.chat-msg-actions button.danger { color: #c9576b; }
+.chat-msg-actions button.danger:hover { background: #fbeeea; }
 
 /* 표준봇 카드 (홈 .card 와 같은 흰 카드) */
 .chat-card {

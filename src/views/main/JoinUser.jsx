@@ -25,7 +25,15 @@ export default function JoinUser( { changeFlag } ) {
             return false;
         }
 
-
+        // 서버(UserService.insertUser)와 같은 규칙
+        if(!/^[A-Za-z0-9_]{3,20}$/.test(id.trim())) {
+            alert("아이디는 영문 · 숫자 · 밑줄(_) 3~20자로 입력해 주세요.");
+            return false;
+        }
+        if(password.length < 8 || password.length > 64 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+            alert("비밀번호는 영문과 숫자를 함께 넣어 8~64자로 입력해 주세요.");
+            return false;
+        }
 
         apiCall.write(
             "/user/join",
@@ -36,11 +44,11 @@ export default function JoinUser( { changeFlag } ) {
                     return false;
                 }
 
-                alert("저장에 성공하였습니다.");
+                alert("가입 신청이 완료되었습니다. 관리자가 사용자 관리에서 권한을 주면 로그인할 수 있습니다.");
                 changeFlag();
             },
             (err) => {
-                alert("저장에 실패하였습니다.")
+                alert(err?.message || "저장에 실패하였습니다.")
                 console.log(err)
             },
         )

@@ -14,6 +14,7 @@ export const NTF_TYPES = [
     { value: 'REJECTED', label: '반려', tone: 'deprecated' },
     { value: 'STD_CHG', label: '표준 변경', tone: 'info' },
     { value: 'VERIFY', label: '검증 결과', tone: 'merge' },
+    { value: 'MENTION', label: '멘션', tone: 'pending' },
 ];
 
 export const ntfTypeOf = (ntfTy) => NTF_TYPES.find((t) => t.value === ntfTy) ?? { label: ntfTy, tone: 'info' };

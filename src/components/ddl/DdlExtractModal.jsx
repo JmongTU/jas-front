@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Button } from "@/components/InputForm.jsx";
-import { generateDdl, DDL_DIALECTS } from "@/js/ddl/generate.js";
+import { generateDdl, DDL_DIALECTS, sqlErrorComment } from "@/js/ddl/generate.js";
 import { downloadBlob, fileStamp } from "@/js/ddl/definitionExcel.js";
 
 /**
@@ -27,8 +27,15 @@ export default function DdlExtractModal({ graph, projectNm, branchNm, onClose })
             .map((t) => t.tableId));
     }, [graph, scope]);
 
+    // 타입 · 길이 값이 규칙에 맞지 않으면 SQL 대신 오류 주석만 보여 준다 (generate.js typeText)
     const ddl = useMemo(
-        () => generateDdl(graph, { dialect, tableIds, includeDrop, includeComments, includeForeignKeys }),
+        () => {
+            try {
+                return generateDdl(graph, { dialect, tableIds, includeDrop, includeComments, includeForeignKeys });
+            } catch (e) {
+                return sqlErrorComment(e);
+            }
+        },
         [graph, dialect, tableIds, includeDrop, includeComments, includeForeignKeys],
     );
     const tableCount = tableIds ? tableIds.size : (graph.tables ?? []).length;

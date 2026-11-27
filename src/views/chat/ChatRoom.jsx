@@ -46,7 +46,7 @@ function ChatRoomView() {
     const projectId = storeProject.useSelectedProjectId();
 
     const [channels, setChannels] = useState([]);
-    const [me, setMe] = useState({ userId: userInfo.userId, isManager: false });
+    const [me, setMe] = useState({ userId: userInfo.userId, isManager: false, isSysAdmin: false });
     const [activeId, setActiveId] = useState(null);
     const [messages, setMessages] = useState([]);
     const [hasMore, setHasMore] = useState(false);
@@ -69,11 +69,13 @@ function ChatRoomView() {
     const selectRef = useRef(null);
     const activeIdRef = useRef(null);
     const messagesRef = useRef([]);
+    const pinPendingRef = useRef({});                    // msgId → { seq, pinYn } : 저장 중인 고정 요청
     const listRef = useRef(null);
     const inputRef = useRef(null);
     const stickBottomRef = useRef(true);
     const prependRef = useRef(null);
-    const pendingScrollRef = useRef(null);
+    const pendingScrollRef = useRef(location.state?.msgId ? Number(location.state.msgId) : null);   // 알림 [이동] 으로 온 메시지
+    const entryKeyRef = useRef(location.key);
     const readTimerRef = useRef(null);
     const wasConnectedRef = useRef(false);
     const requestedChannelRef = useRef(location.state?.channelId);
@@ -88,7 +90,14 @@ function ChatRoomView() {
                 appendMessage(message);
                 scheduleRead(channelId, message.msgId);
             } else if (eventType === "UPDATE") {
-                setMessages((prev) => prev.map((m) => (m.msgId === message.msgId ? message : m)));
+                // 내가 아직 저장 중인 고정 상태는 덮어쓰지 않는다. 다른 사람이 고정을 바꿨으면 핀 목록도 맞춘다
+                const pending = pinPendingRef.current[message.msgId];
+                const pinYn = pending ? pending.pinYn : message.pinYn;
+                const before = messagesRef.current.find((m) => m.msgId === message.msgId);
+                if (before && before.pinYn !== pinYn) applyPin(message.msgId, pinYn, message);
+                else setMessages((prev) => prev.map((m) => (m.msgId === message.msgId ? { ...message, pinYn } : m)));
+            } else if (eventType === "DELETE") {
+                removeMessage(message.msgId);
             } else if (eventType === "TYPING") {
                 setTyping(!!event.typing);
             }
@@ -262,14 +271,55 @@ function ChatRoomView() {
         });
     }
 
+    /* 메시지 고정 / 해제 : 누르는 즉시 화면(메시지 · 핀 목록)에 반영하고, 저장은 뒤에서 한다.
+       연달아 누르면 마지막으로 누른 상태만 남도록, 응답 · 이벤트는 그 메시지의 마지막 요청 기준으로만 받는다. */
+    function applyPin(msgId, pinYn, source) {
+        setMessages((prev) => prev.map((m) => (m.msgId === msgId ? { ...(source || m), pinYn } : m)));
+        setInfo((prev) => {
+            if (!prev) return prev;
+            const rest = (prev.pinList || []).filter((p) => p.msgId !== msgId);
+            const base = source || messagesRef.current.find((m) => m.msgId === msgId);
+            const pinList = pinYn === "Y" && base
+                ? [{ ...base, pinYn }, ...rest].sort((a, b) => Number(b.msgId) - Number(a.msgId))
+                : rest;
+            return { ...prev, pinList };
+        });
+    }
+
     function togglePin(message) {
-        apiCall.put("/chat/message/pin", {
-            msgId: message.msgId,
-            pinYn: message.pinYn === "Y" ? "N" : "Y",
-        }, (saved) => {
-            setMessages((prev) => prev.map((m) => (m.msgId === saved.msgId ? saved : m)));
+        const { msgId } = message;
+        const pinYn = message.pinYn === "Y" ? "N" : "Y";
+        const seq = (pinPendingRef.current[msgId]?.seq || 0) + 1;
+        pinPendingRef.current[msgId] = { seq, pinYn };
+        applyPin(msgId, pinYn);
+
+        const isLatest = () => pinPendingRef.current[msgId]?.seq === seq;
+        apiCall.put("/chat/message/pin", { msgId, pinYn }, (saved) => {
+            if (!isLatest()) return;
+            delete pinPendingRef.current[msgId];
+            applyPin(msgId, saved.pinYn, saved);
+        }, (err) => {
+            if (!isLatest()) return;
+            // 저장에 실패하면 누르기 전 상태로 되돌리고 핀 목록은 서버에서 다시 받는다
+            delete pinPendingRef.current[msgId];
+            applyPin(msgId, message.pinYn);
             loadInfo(activeIdRef.current);
-        }, onApiError);
+            onApiError(err);
+        });
+    }
+
+    /* 메시지 삭제 (보낸 본인 · 시스템 관리자) : 지우면 채널의 모든 사람 화면에서 바로 빠진다 (DELETE 이벤트) */
+    function removeMessage(msgId) {
+        delete pinPendingRef.current[msgId];
+        setMessages((prev) => prev.filter((m) => m.msgId !== msgId));
+        setInfo((prev) => (prev ? { ...prev, pinList: (prev.pinList || []).filter((p) => p.msgId !== msgId) } : prev));
+        setSearchResults((prev) => (prev ? prev.filter((m) => m.msgId !== msgId) : prev));
+    }
+
+    function deleteMessage(message) {
+        const who = message.sndrId === me.userId ? "내" : `${message.sndrNm} 님의`;
+        if (!window.confirm(`${who} 메시지를 삭제할까요?\n채널의 모든 사람에게서 사라지고 되돌릴 수 없습니다.`)) return;
+        apiCall.delete("/chat/message", { msgId: message.msgId }, () => removeMessage(message.msgId), onApiError);
     }
 
     /* ───── 헤더 : 핀 메시지 · 검색 ───── */
@@ -410,7 +460,7 @@ function ChatRoomView() {
         apiCall.get("/chat/channel", {}, (res) => {
             const list = res.channels || [];
             setChannels(list);
-            setMe({ userId: res.userId, isManager: !!res.isManager });
+            setMe({ userId: res.userId, isManager: !!res.isManager, isSysAdmin: !!res.isSysAdmin });
 
             let initial = requestedChannelRef.current;
             if (!initial) {
@@ -462,7 +512,7 @@ function ChatRoomView() {
         apiCall.get("/chat/channel", {}, (res) => {
             const list = res.channels || [];
             setChannels(list);
-            setMe({ userId: res.userId, isManager: !!res.isManager });
+            setMe({ userId: res.userId, isManager: !!res.isManager, isSysAdmin: !!res.isSysAdmin });
             const current = activeIdRef.current;
             if (list.some((c) => c.channelId === current)) {
                 loadMessages(current);
@@ -478,6 +528,21 @@ function ChatRoomView() {
         selectRef.current = selectChannel;
         messagesRef.current = messages;
     });
+
+    /* 채팅 화면을 보는 중에 알림 [이동] 을 누르면 : 그 채널로 옮기고 그 메시지로 스크롤 */
+    useEffect(() => {
+        if (location.key === entryKeyRef.current) return;     // 처음 들어올 때는 채널 목록을 받은 뒤 처리한다
+        entryKeyRef.current = location.key;
+        const { channelId, msgId } = location.state || {};
+        if (!channelId) return;
+        const target = msgId ? Number(msgId) : null;
+        if (channelId === activeIdRef.current) {
+            if (target) scrollToMessage(target);
+        } else {
+            pendingScrollRef.current = target;
+            selectChannel(channelId);
+        }
+    }, [location.key]);
 
     /* ───── 사이드바 채팅 메뉴 아래 채널 목록 ───── */
     useEffect(() => {
@@ -607,6 +672,8 @@ function ChatRoomView() {
                             onLoadMore={loadMore}
                             onCardAction={onCardAction}
                             onPin={togglePin}
+                            isSysAdmin={me.isSysAdmin}
+                            onDelete={deleteMessage}
                         />
 
                         <ChatInput

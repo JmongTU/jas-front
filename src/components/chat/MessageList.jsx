@@ -5,8 +5,8 @@ const GROUP_MINUTES = 5;
 
 /* 메시지 영역 : 작성자 · 시간 순, 표준봇 응답은 BOT 배지 + 카드 */
 export default function MessageList({
-    listRef, messages, userId, isManager, typing, hasMore, loadingMore, highlightId,
-    onScroll, onLoadMore, onCardAction, onPin,
+    listRef, messages, userId, isManager, isSysAdmin, typing, hasMore, loadingMore, highlightId,
+    onScroll, onLoadMore, onCardAction, onPin, onDelete,
 }) {
     return (
         <div className="chat-messages" ref={listRef} onScroll={onScroll}>
@@ -34,9 +34,11 @@ export default function MessageList({
                             grouped={!newDay && isGrouped(prev, message)}
                             userId={userId}
                             isManager={isManager}
+                            isSysAdmin={isSysAdmin}
                             highlight={highlightId === message.msgId}
                             onCardAction={onCardAction}
                             onPin={onPin}
+                            onDelete={onDelete}
                         />
                     </div>
                 );
@@ -52,7 +54,7 @@ export default function MessageList({
     );
 }
 
-function MessageItem({ message, grouped, userId, isManager, highlight, onCardAction, onPin }) {
+function MessageItem({ message, grouped, userId, isManager, isSysAdmin, highlight, onCardAction, onPin, onDelete }) {
     const isBot = message.msgSe === "BOT";
     const card = parseCard(message);
     const pinned = message.pinYn === "Y";
@@ -86,6 +88,10 @@ function MessageItem({ message, grouped, userId, isManager, highlight, onCardAct
 
             <div className="chat-msg-actions">
                 <button type="button" onClick={() => onPin(message)}>{pinned ? "고정 해제" : "메시지 고정"}</button>
+                {/* 삭제는 보낸 본인과 시스템 관리자에게만 보인다 (서버도 같은 기준으로 검사) */}
+                {onDelete && (isSysAdmin || (!isBot && message.sndrId === userId)) && (
+                    <button type="button" className="danger" onClick={() => onDelete(message)}>삭제</button>
+                )}
             </div>
         </div>
     );

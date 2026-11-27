@@ -37,7 +37,8 @@ export default function Login() {
                 navigate(landingPath(menuList));
             },
             (err) => {
-                alert("로그인에 실패하였습니다.")
+                // 승인 대기 계정 등 서버가 알려 준 이유가 있으면 그대로 보여 준다
+                alert(err?.message || "로그인에 실패하였습니다.")
                 console.log(err)
             },
         )

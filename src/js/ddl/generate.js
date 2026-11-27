@@ -33,10 +33,23 @@ const NO_LENGTH = new Set([
     'DATE', 'UUID', 'JSON', 'JSONB', 'BYTEA', 'BLOB', 'REAL', 'DOUBLE PRECISION', 'DOUBLE', 'SERIAL', 'BIGSERIAL', 'YEAR',
 ]);
 
+// 타입 · 길이는 SQL 에 따옴표 없이 들어가므로 정해진 모양만 받는다 (보안 점검 M5, 서버 ErdService 와 같은 규칙)
+//   타입 : VARCHAR · DOUBLE PRECISION · CHAR(36) · NUMERIC(12,2) · INT[]   길이 : 10 · 12,2
+const DATA_TYPE = /^[A-Za-z][A-Za-z0-9_ ]*(\(\d+(\s*,\s*\d+)?\))?(\[\])?$/;
+const DATA_LEN = /^\d+(\s*,\s*\d+)?$/;
+
+/** 생성 화면에서 SQL 주석으로 보여 줄 오류 문장 (줄바꿈을 지워 주석 밖으로 나가지 못하게) */
+export const sqlErrorComment = (e) => `-- 생성할 수 없습니다 : ${String(e?.message ?? e).replace(/[\r\n]+/g, ' ')}\n`;
+
 function typeText(column, dialect, sourceDialect) {
-    let type = String(column.dataType ?? '').toUpperCase();
+    const rawType = String(column.dataType ?? '').trim();
+    const rawLen = String(column.dataLen ?? '').trim();
+    if (rawType.length > 50 || !DATA_TYPE.test(rawType) || (rawLen && !DATA_LEN.test(rawLen))) {
+        throw new Error(`컬럼 타입 · 길이 값이 올바르지 않습니다 (${String(column.columnNm ?? '').replace(/[\r\n]+/g, ' ')}). ERD 에서 고친 뒤 다시 만들어 주세요.`);
+    }
+    let type = rawType.toUpperCase();
     if (sourceDialect !== dialect) type = TYPE_MAP[dialect]?.[type] ?? type;
-    const len = NO_LENGTH.has(type) ? '' : String(column.dataLen ?? '').trim();
+    const len = NO_LENGTH.has(type) ? '' : rawLen;
     // CHAR(36) 처럼 이미 길이가 들어 있는 변환 결과에는 길이를 덧붙이지 않는다
     return len && !type.includes('(') ? `${type}(${len})` : type;
 }
