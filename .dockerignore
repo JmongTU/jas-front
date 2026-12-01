@@ -1,0 +1,14 @@
+.git
+.idea
+.vscode
+.claude
+node_modules
+dist
+docs
+과제*
+*.local
+*.log
+
+Jenkinsfile
+Dockerfile
+.dockerignore
