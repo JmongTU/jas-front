@@ -12,3 +12,6 @@ dist-ssr
 *.sw?
 
 /npm_packages/
+# 고객사 실제 자료 · 시연 자료 (저장소에 올리지 않는다)
+docs/생폐_*.xlsx
+docs/시큐어코딩_시연.zip
