@@ -19,17 +19,21 @@ const RESULT = {
  */
 let sessionExpired = false;
 
+/** 세션 종료 처리 (REST 401 · STOMP UNAUTHORIZED 공통) : 로그인 정보를 지우고 로그인 화면으로 한 번만 보낸다 */
+export function expireSession() {
+    if (sessionExpired) return;
+    sessionExpired = true;
+    storeSession.clear();
+    alert("세션이 종료되었습니다. 다시 로그인해 주세요.");
+    window.location.replace("/");
+}
+
 axiosInstance.interceptors.response.use(
     (response) => response,
     (error) => {
         if (error.response && error.response.status === 401) {
             error.isNotBusinessError = true;    // 화면별 오류 안내(onFail)는 띄우지 않는다
-            if (!sessionExpired) {
-                sessionExpired = true;
-                storeSession.clear();
-                alert("세션이 종료되었습니다. 다시 로그인해 주세요.");
-                window.location.replace("/");
-            }
+            expireSession();
         }
         return Promise.reject(error);
     }

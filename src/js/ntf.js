@@ -2,6 +2,7 @@ import { Client } from "@stomp/stompjs";
 import apiCall from "@/js/api-call.js";
 import storeSession from "@/js/store/store-session.js";
 import storeProject from "@/js/store/store-project.js";
+import { stompAuthOptions } from "@/js/chat-socket.js";
 
 /**
  * 알림 (UID_DST_NTF_001) 공통
@@ -38,7 +39,6 @@ export function connectNtf(onEvent) {
     const base = import.meta.env.VITE_API_BASE_URL || window.location.origin;
     const client = new Client({
         brokerURL: base.replace(/^http/, "ws") + "/api/ws",
-        connectHeaders: { Authorization: `Bearer ${storeSession.getToken()}` },
         reconnectDelay: 10000,
         heartbeatIncoming: 20000,
         heartbeatOutgoing: 20000,
@@ -51,8 +51,8 @@ export function connectNtf(onEvent) {
                 }
             });
         },
-        onStompError: (frame) => console.warn("[ntf] STOMP 오류", frame.headers?.message),
     });
+    client.configure(stompAuthOptions(client, "ntf"));
     client.activate();
     return () => client.deactivate();
 }
