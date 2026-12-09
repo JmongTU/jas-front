@@ -78,7 +78,7 @@ function TableNode({ id, data, selected }) {
                         {std.enforced ? (
                             <button
                                 type="button" title="눌러서 표준에서 선택하거나 직접 입력"
-                                className={"nodrag nopan erd-in erd-name-btn" + (bad ? " nonstd" : "") + (col.physicalName ? "" : " empty")}
+                                className={"nodrag nopan erd-in erd-name-btn" + (bad ? " nonstd" : "") + (col.physicalName ? "" : " is-blank")}
                                 onClick={() => openStdPicker(id, col.id)}
                             >{col.physicalName || '컬럼 선택'}</button>
                         ) : (

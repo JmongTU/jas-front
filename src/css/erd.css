@@ -441,7 +441,8 @@
 
 .erd-name-btn { overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; font-family: inherit; cursor: pointer; }
 .erd-name-btn:hover { border-color: var(--green-500); }
-.erd-name-btn.empty { color: var(--ink-3); }
+/* 비어 있는 이름 칸 : 전역 .empty (style.css, padding 40px !important) 와 이름이 겹치지 않게 is-blank 를 쓴다 */
+.erd-name-btn.is-blank { color: var(--ink-3); }
 
 /* 컬럼 선택창 (StdColumnModal.jsx) */
 .erd-std-modal { display: flex; flex-direction: column; gap: 10px; width: 640px; max-width: calc(100% - 32px); max-height: calc(100% - 32px); padding: 16px 18px; background: #fff; border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, .22); font-size: 13px; }
